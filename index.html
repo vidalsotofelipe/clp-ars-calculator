@@ -146,10 +146,15 @@ function drawBudget(){
  $('bmsg').textContent=left<0?'Te pasaste del presupuesto por '+m(-left):'Te quedan '+m(left)+' del presupuesto';return left<0;
 }
 let flash=0;
+let skip=0; // precio recién agregado: la cámara no lo vuelve a cargar mientras siga en el recuadro
 function addItem(b){
- const clp=Math.round(parse($('clp').value));if(!(clp>0))return;
- old=null;cart.push({n:'',clp,q:1,d:0});drawCart();save();
- b.textContent=drawBudget()?'Agregado. Te pasaste del presupuesto':'Agregado: '+fmt(clp)+' CLP';clearTimeout(flash);flash=setTimeout(()=>{$('addc').textContent=$('addl').textContent='Agregar al carrito'},1500);
+ const clp=Math.round(parse($('clp').value)),ok=clp>0;
+ if(ok){
+  old=null;cart.push({n:'',clp,q:1,d:0});
+  side='clp';$('clp').value='';prices=[];say('');$('tag').hidden=true;if(stream)skip=clp;
+  drawCart();calc();
+ }
+ b.textContent=!ok?'Primero carga un precio':drawBudget()?'Agregado. Te pasaste del presupuesto':'Agregado: '+fmt(clp)+' CLP';clearTimeout(flash);flash=setTimeout(()=>{$('addc').textContent=$('addl').textContent='Agregar al carrito'},1500);
 }
 function use(x){side='clp';$('clp').value=fmt(x.clp);calc()}
 const say=t=>$('msg').textContent=t;
@@ -244,7 +249,7 @@ function crop(v){
  return draw(v,(W-w)/2,(H-h)/2,w,h,Math.min(1,1400/w));
 }
 async function loop(mine){
- let last=0;say('Preparando el lector (la primera vez tarda un poco)…');
+ let last=0,empty=0;skip=0;say('Preparando el lector (la primera vez tarda un poco)…');
  try{await getWorker()}catch(e){if(stream===mine){stop();say('No pude cargar el lector. Revisa tu conexión e inténtalo otra vez.')}return}
  if(stream===mine)say('Encuadra el precio dentro del recuadro.');
  while(stream===mine){
@@ -252,7 +257,8 @@ async function loop(mine){
   if(v.videoWidth)try{
    const got=await ocr(crop(v),true);if(stream!==mine)return;
    const n=got[0]?.clp||0;
-   if(n&&n===last){prices=[];use(got[0]);$('tag').textContent=fmt(n)+' CLP = $ '+fmt(n*rate,0)+' ARS';$('tag').hidden=false;say('')}
+   empty=n?0:empty+1;if(empty>3||(n&&n===last&&n!==skip))skip=0;
+   if(n&&n===last&&n!==skip){prices=[];use(got[0]);$('tag').textContent=fmt(n)+' CLP = $ '+fmt(n*rate,0)+' ARS';$('tag').hidden=false;say('')}
    if(n)last=n;
   }catch(e){}
   await new Promise(f=>setTimeout(f,250));
