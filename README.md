@@ -11,6 +11,7 @@ Calculadora web para pasar pesos chilenos (CLP) a pesos argentinos (ARS) usando 
 - Calcula el dólar que aplica tu tarjeta a partir de una compra real.
 - Presupuesto en ARS, CLP o USD, con aviso al pasarse.
 - Carrito con cantidades, descuentos y total en pesos argentinos, chilenos y dólares.
+- Lee el nombre del producto y, desde el carrito, abre la búsqueda en Mercado Libre Argentina.
 - La lectura se hace en el propio dispositivo con [Tesseract.js](https://github.com/naptha/tesseract.js); las imágenes no se envían a ningún servidor.
 
 Se puede instalar como app (PWA) y funciona sin conexión, también la cámara: el lector está en `reader/` y se guarda en el dispositivo al abrirla por primera vez. No necesita compilación. La cámara en vivo necesita HTTPS.
