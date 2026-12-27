@@ -49,6 +49,7 @@ button:disabled{opacity:.6}[hidden]{display:none!important}
 <label for="ars">Pesos argentinos (ARS)</label>
 <input id="ars" inputmode="decimal" autocomplete="off">
 <p id="via" aria-live="polite" style="margin:12px 0 0"></p>
+<p id="card" style="margin:10px 0 0;padding-top:10px;border-top:1px solid"></p>
 </div></section>
 <style>
 .rates{padding-block:22px calc(32px + env(safe-area-inset-bottom))}h1{font-size:22px;line-height:1.2;margin:0 0 14px}
@@ -65,16 +66,16 @@ button:disabled{opacity:.6}[hidden]{display:none!important}
 <div><label for="buy">Argentina, compra</label><input id="buy" inputmode="decimal" autocomplete="off"></div>
 <div><label for="sell">Argentina, venta</label><input id="sell" inputmode="decimal" autocomplete="off"></div>
 <div class="full avg"><span>Promedio argentino usado</span><b id="avg"></b></div>
-<div class="full"><label for="usd">Chile, dólar observado</label><input id="usd" inputmode="decimal" autocomplete="off"></div>
+<div class="full"><label for="usd">Chile, dólar que cobra la tarjeta</label><input id="usd" inputmode="decimal" autocomplete="off"></div>
 </div>
-<p class="note">Valores iniciales: Banco Nación y Banco Central de Chile, último día hábil (24/12/2026). No se actualizan solos: edítalos cuando cambien.</p>
+<p class="note">Valores iniciales: Argentina, Banco Nación del 24/12/2026. Chile, una compra real con crédito del 27/12/2026 (64.500 CLP = US$ 64,20); el dólar observado era 1.017,05. No se actualizan solos: edítalos cuando cambien.</p>
 <button id="reset">Volver a los valores iniciales</button>
 <section id="install" hidden><h2>Instálala en tu celular</h2><p id="how"></p><button id="add" hidden>Instalar</button></section>
 </main>
 <script>
 {
 const $=i=>document.getElementById(i),KEY='clp-ars',ids=['clp','ars','buy','sell','usd'];
-const base={buy:'1.605',sell:'1.655',usd:'1.017,05'};
+const base={buy:'1.605',sell:'1.655',usd:'1.004,67'};
 const parse=s=>{s=s.replace(/[^\d.,]/g,'');
  if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');
  else if(/^\d{1,3}(\.\d{3})+$/.test(s))s=s.replace(/\./g,'');
@@ -171,10 +172,12 @@ function calc(){
  $(o).value=ok?fmt(side==='clp'?d*avg:d*usd):'';
  rate=ok?avg/usd:NaN;drawList();
  $('via').textContent=!ok?'Completa las cotizaciones con valores mayores a cero.':(Number.isFinite(d)?'Equivale a US$ '+fmt(d)+'. ':'')+'1 CLP = '+fmt(avg/usd,4)+' ARS';
+ const ar=parse($('sell').value)*1.3*d;$('card').textContent=ok&&ar>=0?'Con crédito argentino, resumen en pesos: $ '+fmt(ar,0)+' (dólar venta + 30%)':'';
  try{localStorage.setItem(KEY,JSON.stringify(state()))}catch(e){}
 }
 function start(d){
  if(!d||!d.usd){try{d=JSON.parse(localStorage.getItem(KEY))}catch(e){}}
+ if(d?.usd==='1.017,05')d.usd=base.usd; // valor inicial anterior
  d={side:'clp',clp:'10.000',ars:'',...base,...(d||{})};
  prices=clean(d.prices);side=d.side==='ars'?'ars':'clp';ids.forEach(i=>$(i).value=d[i]);calc();
 }

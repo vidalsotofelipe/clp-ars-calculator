@@ -2,7 +2,7 @@
 
 Calculadora web para pasar pesos chilenos (CLP) a pesos argentinos (ARS) usando el dólar oficial:
 
-`ARS = CLP / dólar observado (Chile) × promedio entre compra y venta (Argentina)`
+`ARS = CLP / dólar que cobra la tarjeta (Chile) × promedio entre compra y venta (Argentina)`
 
 - Las cotizaciones se editan a mano y quedan guardadas en el navegador.
 - Lee precios de etiquetas con una foto o con la cámara en vivo.
