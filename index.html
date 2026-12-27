@@ -97,7 +97,8 @@ dialog .w{padding-block:calc(10px + env(safe-area-inset-top)) calc(32px + env(sa
 <h2>Presupuesto</h2>
 <div class="g" style="grid-template-columns:minmax(0,1fr) 112px"><input id="budget" aria-label="Presupuesto" inputmode="decimal" autocomplete="off" placeholder="Sin límite"><select id="bcur" aria-label="Moneda del presupuesto"><option value="ars">ARS</option><option value="clp">CLP</option><option value="usd">USD</option></select></div>
 <section id="install" hidden><h2>Instálala en tu celular</h2><p id="how" style="margin:0 0 10px"></p><button class="box" id="add" hidden>Instalar</button></section>
-<p class="note" id="saved" role="status" style="margin-top:24px">Tus cambios se guardan solos en este navegador. Dólar oficial de <a href="https://dolarapi.com" style="color:inherit">DolarApi</a>.</p>
+<p class="note" id="off" role="status" style="margin-top:24px"></p>
+<p class="note" id="saved" role="status">Tus cambios se guardan solos en este navegador. Dólar oficial de <a href="https://dolarapi.com" style="color:inherit">DolarApi</a>.</p>
 <button class="box" id="reset">Volver a los valores iniciales</button>
 </div></dialog>
 <script>
@@ -160,11 +161,11 @@ function use(x){side='clp';$('clp').value=fmt(x.clp);calc()}
 const say=t=>$('msg').textContent=t;
 let busy=false,stream=null;
 let worker=null,loading=null;
-const LIB='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+const READER=new URL('reader/',location.href).href;
 function getWorker(){
  return loading??=(async()=>{
-  if(!window.Tesseract)await new Promise((ok,no)=>{const t=document.createElement('script');t.src=window.OCR_LIB||LIB;t.onload=ok;t.onerror=()=>{t.remove();no(new Error('net'))};document.head.append(t)});
-  worker=await Tesseract.createWorker('eng',1,window.OCR_OPTS||{});
+  if(!window.Tesseract)await new Promise((ok,no)=>{const t=document.createElement('script');t.src=READER+'tesseract.min.js';t.onload=ok;t.onerror=()=>{t.remove();no(new Error('net'))};document.head.append(t)});
+  worker=await Tesseract.createWorker('eng',1,{workerPath:READER+'worker.min.js',corePath:READER.slice(0,-1),langPath:READER.slice(0,-1),workerBlobURL:false,cacheMethod:'none'});
   await worker.setParameters({tessedit_pageseg_mode:'11'});return worker;
  })().catch(e=>{loading=null;throw new Error('net')});
 }
@@ -340,6 +341,21 @@ $('apply').onclick=()=>{
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
 start();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+// Guarda el lector en el celular para usar la cámara sin conexión (unos 7 MB, una sola vez).
+let keeping=false;
+async function keepReader(){
+ if(keeping||!('caches' in window)||!('serviceWorker' in navigator))return;
+ keeping=true;
+ try{
+  const simd=WebAssembly.validate(new Uint8Array([0,97,115,109,1,0,0,0,1,5,1,96,0,1,123,3,2,1,0,10,10,1,8,0,65,0,253,15,253,98,11]));
+  const c=await caches.open('clp-ars-reader-v1'),miss=[];
+  for(const f of ['tesseract.min.js','worker.min.js',simd?'tesseract-core-simd-lstm.wasm.js':'tesseract-core-lstm.wasm.js','eng.traineddata.gz'])if(!await c.match(READER+f))miss.push(READER+f);
+  if(miss.length){$('off').textContent='Descargando el lector para usar la cámara sin conexión…';for(const u of miss)await c.add(u);navigator.storage?.persist?.().catch(()=>{})}
+  $('off').textContent='Cámara lista para usar sin conexión.';
+ }catch(e){$('off').textContent='El lector aún no está guardado. Abre la app con buena señal para usar la cámara sin conexión.'}
+ keeping=false;
+}
+setTimeout(keepReader,1500);addEventListener('online',keepReader);
 if(!(matchMedia('(display-mode: standalone)').matches||navigator.standalone)){
  let ev=null;
  if(/iPhone|iPad|iPod/.test(navigator.userAgent)){$('how').textContent='En Safari, toca Compartir y luego "Agregar a inicio".';$('install').hidden=false}
