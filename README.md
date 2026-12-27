@@ -6,6 +6,9 @@ Calculadora web para pasar pesos chilenos (CLP) a pesos argentinos (ARS) usando 
 
 - En Configuración se edita cada cotización y se elige el dólar argentino: promedio, venta, tarjeta o un valor propio. Todo queda guardado en el navegador.
 - Lee precios de etiquetas con una foto o con la cámara en vivo.
+- El dólar oficial argentino se actualiza solo desde [DolarApi](https://dolarapi.com); si lo editas a mano, se respeta tu valor.
+- Calcula el dólar que aplica tu tarjeta a partir de una compra real.
+- Presupuesto en ARS, CLP o USD, con aviso al pasarse.
 - Carrito con cantidades y total en pesos argentinos, chilenos y dólares.
 - La lectura se hace en el propio dispositivo con [Tesseract.js](https://github.com/naptha/tesseract.js); las imágenes no se envían a ningún servidor.
 

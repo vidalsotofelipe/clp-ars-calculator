@@ -65,12 +65,22 @@ button:disabled{opacity:.6}[hidden]{display:none!important}
 </style>
 <section class="w cart"><div class="top"><h1>Carrito</h1><button class="txt" id="clear">Vaciar</button></div>
 <p class="note" id="cmsg" role="status" style="margin:4px 0"></p><ul id="items"></ul>
+<style>
+.bud{padding:14px 0;border-top:1px solid var(--line)}.bud label{display:block;font-size:15px;margin-bottom:4px}
+.bud .f{display:grid;grid-template-columns:minmax(0,1fr) 112px;gap:8px}.bud input,.bud select{width:100%;height:48px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:inherit;font:inherit;font-weight:700}
+.bar{height:12px;margin:12px 0 6px;border-radius:6px;background:light-dark(#dde5ec,#2b3845);overflow:hidden}.bar i{display:block;height:100%;background:light-dark(#1f7fb0,#8fd0f2)}
+.over .bar i{background:light-dark(#c8202f,#ff7b86)}.over #bmsg{color:light-dark(#b01927,#ff9aa2)}#bmsg{margin:0;font-weight:700}
+</style>
+<div class="bud" id="bud"><label for="budget">Presupuesto (opcional)</label><div class="f"><input id="budget" inputmode="decimal" autocomplete="off" placeholder="Sin límite"><select id="bcur" aria-label="Moneda del presupuesto"><option value="ars">ARS</option><option value="clp">CLP</option><option value="usd">USD</option></select></div>
+<div id="bview" hidden><div class="bar"><i id="bfill"></i></div><p id="bmsg" role="status"></p></div></div>
 <div class="tot" id="tot"><div><span id="tn"></span><b id="ta"></b></div><div><span>En pesos chilenos</span><span id="tc"></span></div><div><span>En dólares</span><span id="tu"></span></div></div>
 </section>
 <style>
 .rates{padding-block:22px calc(32px + env(safe-area-inset-bottom))}h1{font-size:22px;line-height:1.2;margin:0 0 14px}
 .g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.full{grid-column:1/-1}
 .rates label{display:block;font-size:15px;margin-bottom:4px}
+.buy{margin-top:14px}.buy>p:first-child{margin:0 0 6px}.buy .note{margin:8px 0 0}.buy .note:empty{display:none}.buy button{width:100%;min-height:48px;margin-top:10px;border:1px solid var(--line);border-radius:8px;background:none;cursor:pointer}
+.rates .chk{display:flex;align-items:center;gap:10px;min-height:44px;margin:0;font-size:16px;cursor:pointer}.rates .chk input{width:24px;height:24px;flex:none;accent-color:#1f7fb0}
 .rates h2{font-size:18px;line-height:1.25;margin:22px 0 10px}
 .rates select{width:100%;height:48px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:inherit;font:inherit}
 .rates input{width:100%;height:48px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:none;font-size:18px;font-weight:700}
@@ -82,9 +92,12 @@ button:disabled{opacity:.6}[hidden]{display:none!important}
 <main class="w rates"><h1>Configuración</h1>
 <h2>1. De pesos chilenos a dólar</h2>
 <label for="usd">Pesos chilenos por 1 dólar</label><input id="usd" inputmode="decimal" autocomplete="off">
+<div class="buy"><p>Ajustar con tu última compra</p><div class="g"><div><label for="pclp">Precio en CLP</label><input id="pclp" inputmode="decimal" autocomplete="off" placeholder="64.500"></div><div><label for="pusd">Te cobraron en US$</label><input id="pusd" inputmode="decimal" autocomplete="off" placeholder="64,20"></div></div>
+<button id="apply">Calcular el dólar de mi tarjeta</button><p class="note" id="pmsg" role="status"></p></div>
 <h2>2. De dólar a pesos argentinos</h2>
 <div class="g">
 <div class="full"><label for="mode">Qué dólar usar</label><select id="mode"><option value="avg">Oficial, promedio compra y venta</option><option value="sell">Oficial, venta</option><option value="card">Tarjeta, venta más recargo</option><option value="own">Mi propio valor</option></select></div>
+<div class="full" data-m="avg sell card"><label class="chk"><input type="checkbox" id="auto">Actualizar el oficial automáticamente</label><p class="note" id="rmsg" role="status" style="margin:0"></p></div>
 <div data-m="avg"><label for="buy">Compra</label><input id="buy" inputmode="decimal" autocomplete="off"></div>
 <div data-m="avg sell card"><label for="sell">Venta</label><input id="sell" inputmode="decimal" autocomplete="off"></div>
 <div data-m="card"><label for="pct">Recargo (%)</label><input id="pct" inputmode="decimal" autocomplete="off"></div>
@@ -92,7 +105,7 @@ button:disabled{opacity:.6}[hidden]{display:none!important}
 <div class="full avg"><span>1 dólar equivale a</span><b id="avg"></b></div>
 </div>
 <p class="note" id="saved" role="status">Tus cambios se guardan solos en este navegador.</p>
-<p class="note">Valores iniciales: Argentina, Banco Nación del 24/12/2026. Chile, una compra real con crédito del 27/12/2026 (64.500 CLP = US$ 64,20); el dólar observado era 1.017,05. No se actualizan solos.</p>
+<p class="note">El dólar oficial argentino viene de <a href="https://dolarapi.com" style="color:inherit">DolarApi</a>. El valor chileno inicial sale de una compra real con crédito del 27/12/2026 (64.500 CLP = US$ 64,20) y no se actualiza solo.</p>
 <button id="reset">Volver a los valores iniciales</button>
 <section id="install" hidden><h2>Instálala en tu celular</h2><p id="how"></p><button id="add" hidden>Instalar</button></section>
 </main>
@@ -105,8 +118,8 @@ const parse=s=>{s=s.replace(/[^\d.,]/g,'');
  else if(/^\d{1,3}(\.\d{3})+$/.test(s))s=s.replace(/\./g,'');
  return s===''?NaN:Number(s)};
 const fmt=(n,d=2,min=0)=>Number.isFinite(n)?n.toLocaleString('es-AR',{minimumFractionDigits:min,maximumFractionDigits:d,useGrouping:'always'}):'';
-let side='clp',prices=[],rate=NaN,usdRate=NaN,cart=[],old=null;
-const state=()=>({side,prices,cart,mode:$('mode').value,...Object.fromEntries(ids.map(i=>[i,$(i).value]))});
+let side='clp',prices=[],rate=NaN,usdRate=NaN,cart=[],old=null,rateDate='',lastTry=0;
+const state=()=>({side,prices,cart,auto:$('auto').checked,rateDate,budget:$('budget').value,bcur:$('bcur').value,mode:$('mode').value,...Object.fromEntries(ids.map(i=>[i,$(i).value]))});
 function clean(l){return (Array.isArray(l)?l:[]).map(x=>({producto:String(x?.producto||'Precio').slice(0,60),clp:Number(x?.clp)})).filter(x=>x.clp>0&&x.clp<1e10).slice(0,8)}
 function drawList(){
  $('list').replaceChildren(...prices.map(x=>{
@@ -128,13 +141,20 @@ function totals(){
  $('tot').hidden=!cart.length;$('clear').hidden=!cart.length&&!old;$('clear').textContent=old?'Deshacer':'Vaciar';
  $('cmsg').textContent=cart.length?'':old?'Carrito vacío.':'Agrega precios para ver cuánto llevas gastado.';
  $('tn').textContent='Total, '+u+(u===1?' producto':' productos');$('ta').textContent=rate>0?'$ '+fmt(t*rate,0)+' ARS':'—';
- $('tc').textContent='$ '+fmt(t);$('tu').textContent=usdRate>0?'US$ '+fmt(t/usdRate,2,2):'—';
+ $('tc').textContent='$ '+fmt(t);$('tu').textContent=usdRate>0?'US$ '+fmt(t/usdRate,2,2):'—';drawBudget();
+}
+function spent(){const t=cart.reduce((a,x)=>a+x.clp*x.q,0);return{ars:t*rate,clp:t,usd:t/usdRate}[$('bcur').value]}
+function drawBudget(){
+ const b=parse($('budget').value),u=spent(),ok=b>0&&u>=0,left=b-u,cur=$('bcur').value,m=n=>(cur==='usd'?'US$\u00a0'+fmt(n,2,2):'$\u00a0'+fmt(n,0)+' '+cur.toUpperCase());
+ $('bview').hidden=!ok;if(!ok)return false;
+ $('bud').classList.toggle('over',left<0);$('bfill').style.width=Math.min(100,u/b*100)+'%';
+ $('bmsg').textContent=left<0?'Te pasaste por '+m(-left):'Te quedan '+m(left);return left<0;
 }
 let flash=0;
 function addItem(b){
  const clp=Math.round(parse($('clp').value));if(!(clp>0))return;
  old=null;cart.push({n:'',clp,q:1});drawCart();save();
- b.textContent='Agregado: '+fmt(clp)+' CLP';clearTimeout(flash);flash=setTimeout(()=>{$('addc').textContent=$('addl').textContent='Agregar al carrito'},1500);
+ b.textContent=drawBudget()?'Agregado. Te pasaste del presupuesto':'Agregado: '+fmt(clp)+' CLP';clearTimeout(flash);flash=setTimeout(()=>{$('addc').textContent=$('addl').textContent='Agregar al carrito'},1500);
 }
 function use(x){side='clp';$('clp').value=fmt(x.clp);calc()}
 const say=t=>$('msg').textContent=t;
@@ -227,14 +247,31 @@ function calc(){
 function save(){
  try{localStorage.setItem(KEY,JSON.stringify(state()))}catch(e){$('saved').textContent='Este navegador no permite guardar los cambios.'}
 }
+function rateMsg(err){
+ const t=Date.parse(rateDate),day=Number.isFinite(t)?new Date(t).toLocaleDateString('es-AR',{timeZone:'America/Argentina/Buenos_Aires',day:'2-digit',month:'2-digit',year:'numeric'}):'24/12/2026';
+ $('rmsg').textContent=!$('auto').checked?'Usas valores escritos a mano. Actívalo para volver al oficial.':(err?'No pude actualizar ahora. Sigue el valor del ':'Valor oficial del ')+day+'.';
+}
+async function refresh(force){
+ if(!$('auto').checked||(!force&&Date.now()-lastTry<36e5))return;
+ lastTry=Date.now();
+ try{
+  const res=await fetch('https://dolarapi.com/v1/dolares/oficial',{cache:'no-store',signal:AbortSignal.timeout?.(10000)});
+  if(!res.ok)throw 0;
+  const j=await res.json(),b=Number(j.compra),v=Number(j.venta);
+  if(!(b>0&&v>=b&&v<b*2))throw 0;
+  if(!$('auto').checked)return; // lo cambió a mano mientras cargaba
+  $('buy').value=fmt(b);$('sell').value=fmt(v);rateDate=String(j.fechaActualizacion||'');calc();rateMsg();
+ }catch(e){lastTry=0;rateMsg(true)}
+}
 function start(d){
  if(!d||!d.usd){try{d=JSON.parse(localStorage.getItem(KEY))}catch(e){}}
  if(d?.usd==='1.017,05')d.usd=base.usd; // valor inicial anterior
  d={side:'clp',clp:'10.000',ars:'',...base,...(d||{})};
- prices=clean(d.prices);cart=(Array.isArray(d.cart)?d.cart:[]).map(x=>({n:String(x?.n||'').slice(0,60),clp:Number(x?.clp),q:Math.round(Number(x?.q))})).filter(x=>x.clp>0&&x.q>0);drawCart();side=d.side==='ars'?'ars':'clp';$('mode').value=MODES.includes(d.mode)?d.mode:'avg';ids.forEach(i=>$(i).value=d[i]);calc();
+ prices=clean(d.prices);cart=(Array.isArray(d.cart)?d.cart:[]).map(x=>({n:String(x?.n||'').slice(0,60),clp:Number(x?.clp),q:Math.round(Number(x?.q))})).filter(x=>x.clp>0&&x.q>0);$('budget').value=String(d.budget||'');$('bcur').value=['ars','clp','usd'].includes(d.bcur)?d.bcur:'ars';
+ $('auto').checked=d.auto??(d.buy===base.buy&&d.sell===base.sell);rateDate=String(d.rateDate||'');drawCart();side=d.side==='ars'?'ars':'clp';$('mode').value=MODES.includes(d.mode)?d.mode:'avg';ids.forEach(i=>$(i).value=d[i]);calc();rateMsg();refresh();
 }
 ids.forEach(i=>{
- $(i).addEventListener('input',()=>{if(i==='clp'||i==='ars')side=i;calc()});
+ $(i).addEventListener('input',()=>{if(i==='clp'||i==='ars')side=i;if((i==='buy'||i==='sell')&&$('auto').checked){$('auto').checked=false;rateMsg()}calc()});
  $(i).addEventListener('focus',e=>e.target.select());
  $(i).addEventListener('blur',e=>{const n=parse(e.target.value);if(Number.isFinite(n))e.target.value=fmt(n)});
 });
@@ -242,7 +279,17 @@ $('mode').onchange=calc;
 $('addc').onclick=e=>addItem(e.target);$('addl').onclick=e=>addItem(e.target);
 $('clear').onclick=()=>{if(old){cart=old;old=null}else{old=cart;cart=[]}drawCart();save()};
 document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{side='clp';$('clp').value=fmt(+b.dataset.v);calc()});
-$('reset').onclick=()=>{for(const k in base)$(k).value=base[k];calc()};
+$('reset').onclick=()=>{for(const k in base)$(k).value=base[k];rateDate='';$('auto').checked=true;calc();rateMsg();refresh(true)};
+$('auto').onchange=()=>{save();rateMsg();refresh(true)};
+$('budget').oninput=$('bcur').onchange=()=>{totals();save()};
+$('budget').onblur=()=>{const n=parse($('budget').value);if(Number.isFinite(n))$('budget').value=fmt(n)};
+$('apply').onclick=()=>{
+ const c=parse($('pclp').value),u=parse($('pusd').value),v=c/u;
+ if(!(c>0&&u>0)){$('pmsg').textContent='Escribe el precio en pesos chilenos y lo que te cobraron en dólares.';return}
+ if(v<300||v>3000){$('pmsg').textContent='Da '+fmt(v)+' CLP por dólar, un valor poco creíble. Revisa los montos.';return}
+ $('usd').value=fmt(v);calc();$('pmsg').textContent='Listo: tu tarjeta cobra '+fmt(v)+' CLP por dólar. Ya se usa en toda la app.';
+};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
 start();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 if(!(matchMedia('(display-mode: standalone)').matches||navigator.standalone)){
