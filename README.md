@@ -15,3 +15,5 @@ Calculadora web para pasar pesos chilenos (CLP) a pesos argentinos (ARS) usando 
 - La lectura se hace en el propio dispositivo con [Tesseract.js](https://github.com/naptha/tesseract.js); las imágenes no se envían a ningún servidor.
 
 Se puede instalar como app (PWA) y funciona sin conexión, también la cámara: el lector está en `reader/` y se guarda en el dispositivo al abrirla por primera vez. No necesita compilación. La cámara en vivo necesita HTTPS.
+
+La versión se ve al final de Configuración. En cada publicación hay que subir `VERSION` y `RELEASED` en `index.html`.

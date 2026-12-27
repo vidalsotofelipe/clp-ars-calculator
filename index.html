@@ -101,9 +101,11 @@ dialog .w{padding-block:calc(10px + env(safe-area-inset-top)) calc(32px + env(sa
 <p class="note" id="off" role="status" style="margin-top:24px"></p>
 <p class="note" id="saved" role="status">Tus cambios se guardan solos en este navegador. Dólar oficial de <a href="https://dolarapi.com" style="color:inherit">DolarApi</a>.</p>
 <button class="box" id="reset">Volver a los valores iniciales</button>
+<p class="note" id="version" style="margin:24px 0 0;text-align:center"></p>
 </div></dialog>
 <script>
 {
+const VERSION='1.0.0',RELEASED='27/12/2026'; // subir en cada publicación
 const $=i=>document.getElementById(i),KEY='clp-ars',ids=['clp','ars','buy','sell','usd','pct','own'],MODES=['avg','sell','own'];
 const base={buy:'1.605',sell:'1.655',usd:'1.004,67',pct:'30',own:'1.630',mode:'avg'};
 const parse=s=>{s=s.replace(/[^\d.,]/g,'');
@@ -389,6 +391,7 @@ $('apply').onclick=()=>{
  $('usd').value=fmt(v);calc();$('pmsg').textContent='Listo: tu tarjeta cobra '+fmt(v)+' CLP por dólar. ';
 };
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
+$('version').textContent='Versión '+VERSION+' · '+RELEASED;
 start();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 // Guarda el lector en el celular para usar la cámara sin conexión (unos 7 MB, una sola vez).
