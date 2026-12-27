@@ -159,8 +159,6 @@ function addItem(b){
 function use(x){side='clp';$('clp').value=fmt(x.clp);calc()}
 const say=t=>$('msg').textContent=t;
 let busy=false,stream=null;
-function toBlob(src,w,h){const k=Math.min(1,1400/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext('2d').drawImage(src,0,0,c.width,c.height);
- return new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(new Error('image')),'image/jpeg',.88))}
 let worker=null,loading=null;
 const LIB='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
 function getWorker(){
@@ -170,21 +168,71 @@ function getWorker(){
   await worker.setParameters({tessedit_pageseg_mode:'11'});return worker;
  })().catch(e=>{loading=null;throw new Error('net')});
 }
-// Un precio lleva $ o separador de miles; así se descartan códigos y gramajes.
-function findPrices(words){
- const out=[];
- words.forEach((w,k)=>{
-  const t=w.text.replace(/[,·]/g,'.'),m=t.match(/^(\D*?)(\d{1,3}(?:\.\d{3})+|\d{2,7})(?!\d|\.\d)/);
-  if(!m)return;
-  const prev=words[k-1]?.text||'',cash=/[$S]$/.test(m[1])||/^[$S]$/.test(prev),dot=m[2].includes('.');
-  const clp=Number(m[2].replace(/\./g,''));
-  if(!(cash||dot)||clp<50||w.confidence<45)return;
-  out.push({producto:'Precio leído',clp,h:w.bbox.y1-w.bbox.y0});
- });
- out.sort((a,b)=>b.h-a.h);
- return out.filter((x,k)=>out.findIndex(y=>y.clp===x.clp)===k).slice(0,8);
+// Lectura en dos etapas: ubica textos con pinta de precio y relee cada zona ampliada.
+function draw(src,sx,sy,sw,sh,k,filter){
+ const c=document.createElement('canvas');c.width=Math.max(1,Math.round(sw*k));c.height=Math.max(1,Math.round(sh*k));
+ const x=c.getContext('2d',{willReadFrequently:true});x.imageSmoothingQuality='high';x.drawImage(src,sx,sy,sw,sh,0,0,c.width,c.height);
+ if(filter){ // gris con contraste según la zona; Safari no admite ctx.filter
+  const im=x.getImageData(0,0,c.width,c.height),d=im.data,n=c.width*c.height,g=new Uint8Array(n),h=new Uint32Array(256);
+  for(let i=0;i<n;i++){g[i]=(d[i*4]*77+d[i*4+1]*150+d[i*4+2]*29)>>8;h[g[i]]++}
+  let lo=0,hi=255,a=0;while((a+=h[lo])<n*.02&&lo<254)lo++;a=0;while((a+=h[hi])<n*.02&&hi>lo+1)hi--;
+  for(let i=0;i<n;i++){const v=Math.max(0,Math.min(255,(g[i]-lo)*255/(hi-lo)));d[i*4]=d[i*4+1]=d[i*4+2]=v}
+  x.putImageData(im,0,0);
+ }
+ return c;
 }
-async function ocr(blob){const w=await getWorker();return findPrices((await w.recognize(blob)).data.words||[])}
+async function words(w,c,psm){await w.setParameters({tessedit_pageseg_mode:psm});return (await w.recognize(c)).data.words||[]}
+const PRICE=/(\$|\bS)?\s*(?<![\d.,])(\d{1,3}(?:[.,]\d{3})+|\d{3,6})(?![\d%]|[.,]\d)/g;
+// Tesseract confunde el cero con raya (impresoras de etiquetas) con 9, 6 u 8.
+// Desde 1.000 pesos los precios chilenos terminan en 0, así que se corrige esa última cifra.
+function toClp(t){const n=Number(t.replace(/[.,]/g,''));return n>=1000?Math.floor(n/10)*10:n}
+function zones(ws,k){
+ const z=[];
+ ws.forEach(q=>{
+  const t=q.text,b=q.bbox,h=(b.y1-b.y0)/k,only=/^[^\d]*\$[^\d]{0,2}$/.test(t);
+  if(h<8||!(only||/\$\s*\d/.test(t)||/^\D{0,2}\d{1,3}[.,]\d{2}/.test(t)))return;
+  z.push({x0:b.x0/k-h*(only?.6:2.6),x1:b.x1/k+h*(only?8:1.2),y0:b.y0/k-h*.45,y1:b.y1/k+h*.45,h,t});
+ });
+ z.sort((a,b)=>b.h-a.h);
+ return z.filter((a,i)=>!z.slice(0,i).some(b=>Math.min(a.x1,b.x1)-Math.max(a.x0,b.x0)>0&&Math.min(a.y1,b.y1)-Math.max(a.y0,b.y0)>.5*Math.min(a.y1-a.y0,b.y1-b.y0))).slice(0,6);
+}
+async function reread(w,src,z,W,H){
+ const x=Math.max(0,z.x0),y=Math.max(0,z.y0),sw=Math.min(W,z.x1)-x,sh=Math.min(H,z.y1)-y,votes=new Map(),cash=new Set(),vote=(c,v)=>votes.set(c,(votes.get(c)||0)+v);
+ for(const m of z.t.matchAll(PRICE))if(/[.,]/.test(m[2]))vote(toClp(m[2]),.6);
+ const best=()=>{
+  const v=new Map(votes);
+  // "$ 39.990" leído como "539.990": el signo se confunde con un 5 u 8.
+  for(const [c,n] of votes){const x=Number(String(c).slice(1));if(/^[58]/.test(c)&&cash.has(x)){v.set(x,v.get(x)+n);v.delete(c)}}
+  return [...v].sort((a,b)=>b[1]-a[1]);
+ };
+ for(const [size,soft] of [[34,1],[42,0],[28,1],[56,0],[34,0]]){
+  let c=draw(src,x,y,sw,sh,size/z.h,1);
+  if(soft)c=draw(draw(c,0,0,c.width,c.height,.7),0,0,Math.round(c.width*.7),Math.round(c.height*.7),1/.7);
+  const line=(await words(w,c,'6')).map(q=>q.text).join(' ');
+  for(const m of line.matchAll(PRICE)){
+   const clp=toClp(m[2]),sign=m[1]==='$';
+   if(!(m[1]||/[.,]/.test(m[2]))||clp<50)continue;
+   if(sign)cash.add(clp);vote(clp,sign?1.2:.7);
+  }
+  const t=best();if(t[0]?.[1]>=2.4&&cash.has(t[0][0])&&t[0][1]-(t[1]?.[1]||0)>=1)break;
+ }
+ const t=best()[0];
+ return t&&t[1]>=1.3?{producto:'Precio leído',clp:t[0],h:z.h}:null;
+}
+let turn=0;
+async function ocr(src,live){
+ const w=await getWorker(),W=src.width,H=src.height,out=[];
+ const scan=async(x,y,sw,sh,k,gray)=>{for(const z of zones(await words(w,draw(src,x,y,sw,sh,k,gray),'11'),k)){z.x0+=x;z.x1+=x;z.y0+=y;z.y1+=y;const p=await reread(w,src,z,W,H);if(p)out.push(p)}};
+ const M=Math.max(W,H);
+ if(live){const [L,gray]=[[1000,0],[1400,1]][turn++%2];await scan(0,0,W,H,Math.min(1.6,L/M),gray)}
+ else{
+  for(const [L,gray] of [[1800,1],[2100,0],[1300,1]]){await scan(0,0,W,H,Math.min(1.5,L/M),gray);if(out.length)break}
+  // Etiqueta pequeña dentro de la foto: busca por partes, desde el centro.
+  if(!out.length)for(const [x,y] of [[.2,.3],[.2,.5],[.2,.1],[0,.3],[.4,.3],[0,.6],[.4,.6],[0,0],[.4,0]]){await scan(x*W,y*H,.6*W,.4*H,Math.min(2,1400/(.6*M)),1);if(out.length)break}
+ }
+ out.sort((a,b)=>b.h-a.h);
+ return out.filter((x,i)=>out.findIndex(y=>y.clp===x.clp)===i).slice(0,8);
+}
 async function scan(getBlob){
  if(busy)return;busy=true;const bs=['shoot','golive','pick'];bs.forEach(i=>$(i).disabled=true);
  say(worker?'Leyendo el precio…':'Preparando el lector (la primera vez tarda un poco)…');
@@ -195,11 +243,10 @@ async function scan(getBlob){
  }catch(e){say(e?.message==='image'?'No pude abrir esa imagen. Prueba con otra foto.':e?.message==='net'?'No pude cargar el lector. Revisa tu conexión e inténtalo otra vez.':'No pude leer la foto. Inténtalo otra vez.')}
  finally{busy=false;bs.forEach(i=>$(i).disabled=false)}
 }
-// En vivo: lee solo el recuadro y acepta un precio cuando sale igual dos veces seguidas.
+// En vivo: lee solo el recuadro y acepta un precio cuando dos lecturas coinciden.
 function crop(v){
- const W=v.videoWidth,H=v.videoHeight,k=Math.max(v.clientWidth/W,v.clientHeight/H),w=v.clientWidth*.8/k,h=v.clientHeight*.56/k,z=Math.min(1,1000/w),c=document.createElement('canvas');
- c.width=w*z;c.height=h*z;c.getContext('2d').drawImage(v,(W-w)/2,(H-h)/2,w,h,0,0,c.width,c.height);
- return new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(new Error('image')),'image/jpeg',.9));
+ const W=v.videoWidth,H=v.videoHeight,k=Math.max(v.clientWidth/W,v.clientHeight/H),w=v.clientWidth*.8/k,h=v.clientHeight*.56/k;
+ return draw(v,(W-w)/2,(H-h)/2,w,h,Math.min(1,1400/w));
 }
 let paused=false;
 async function loop(mine){
@@ -209,15 +256,15 @@ async function loop(mine){
  while(stream===mine){
   const v=$('video');
   if(!paused&&v.videoWidth)try{
-   const got=await ocr(await crop(v));if(stream!==mine)return;
+   const got=await ocr(crop(v),true);if(stream!==mine)return;
    const n=got[0]?.clp||0;
    if(n&&n===last&&!paused){prices=[];use(got[0]);$('tag').textContent=fmt(n)+' CLP = $ '+fmt(n*rate,0)+' ARS';$('tag').hidden=false;say('')}
-   last=n;
+   if(n)last=n;
   }catch(e){}
   await new Promise(f=>setTimeout(f,250));
  }
 }
-function fromFile(f){return new Promise((ok,no)=>{const u=URL.createObjectURL(f),im=new Image();im.onload=()=>toBlob(im,im.naturalWidth,im.naturalHeight).then(ok,no).finally(()=>URL.revokeObjectURL(u));im.onerror=()=>{URL.revokeObjectURL(u);no(new Error('image'))};im.src=u})}
+function fromFile(f){return new Promise((ok,no)=>{const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{const W=im.naturalWidth,H=im.naturalHeight;try{ok(draw(im,0,0,W,H,Math.min(1,2600/Math.max(W,H))))}catch(e){no(new Error('image'))}URL.revokeObjectURL(u)};im.onerror=()=>{URL.revokeObjectURL(u);no(new Error('image'))};im.src=u})}
 function stop(){stream?.getTracks().forEach(t=>t.stop());stream=null;$('video').srcObject=null;$('live').hidden=true;$('tag').hidden=true;paused=false;$('read').textContent='Congelar precio';$('cam').hidden=false}
 for(const i of['shoot','pick']){$(i).onclick=()=>$('f-'+i).click();$('f-'+i).onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)scan(()=>fromFile(f))}}
 $('golive').onclick=async()=>{
