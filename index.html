@@ -34,7 +34,7 @@ button:disabled{opacity:.6}[hidden]{display:none!important}
 #live{margin-top:14px}.view{position:relative}.view video{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;background:#000;border-radius:8px}
 .view i{position:absolute;inset:22% 10%;border:3px solid #fff;border-radius:8px;pointer-events:none}
 .view strong{position:absolute;left:8px;right:8px;bottom:8px;padding:8px 10px;border-radius:8px;background:#fff;color:#14202c;font-size:20px;line-height:1.2;text-align:center}
-.row{display:grid;grid-template-columns:2fr 1fr;gap:8px;margin-top:8px}
+.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
 #msg{margin:12px 0 0}#msg:empty{display:none}
 #list{margin-top:10px}#list button{display:flex;justify-content:space-between;align-items:center;gap:14px;width:100%;min-height:56px;padding:8px 0;border:0;border-top:1px solid #fff;background:none;text-align:start;cursor:pointer}
 #list span{overflow-wrap:anywhere}#list small{display:block;font-size:14px}#list b{font-size:20px;white-space:nowrap}
@@ -42,7 +42,7 @@ button:disabled{opacity:.6}[hidden]{display:none!important}
 <div class="cam" id="cam"><button id="shoot">Sacar foto a la etiqueta</button><button id="golive">Cámara en vivo</button><button id="pick">Elegir de la galería</button></div>
 <input type="file" id="f-shoot" accept="image/*" capture="environment" hidden><input type="file" id="f-pick" accept="image/*" hidden>
 <div id="live" hidden><div class="view"><video id="video" playsinline muted autoplay aria-label="Cámara en vivo"></video><i></i><strong id="tag" hidden></strong></div>
-<div class="row"><button id="read">Congelar precio</button><button id="close">Cerrar</button></div></div>
+<div class="row"><button id="addl" style="grid-column:1/-1">Agregar al carrito</button><button id="read">Congelar precio</button><button id="close">Cerrar</button></div></div>
 <p id="msg" role="status"></p><div id="list"></div>
 </div></section>
 <section class="band ar"><div class="w">
@@ -50,45 +50,91 @@ button:disabled{opacity:.6}[hidden]{display:none!important}
 <input id="ars" inputmode="decimal" autocomplete="off">
 <p id="via" aria-live="polite" style="margin:12px 0 0"></p>
 <p id="card" style="margin:10px 0 0;padding-top:10px;border-top:1px solid"></p>
+<button id="addc">Agregar al carrito</button>
 </div></section>
+<style>
+#addc,#addl{min-height:48px;border-radius:8px;border:0;font-weight:700;cursor:pointer;padding:6px 12px}
+#addc{width:100%;margin-top:16px;background:var(--arink);color:var(--ar)}#addl{background:#8fd0f2;color:#0b2536}
+.cart{padding-block:22px 4px}.cart h1{margin:0}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px}
+.cart .txt{min-height:44px;border:0;background:none;text-decoration:underline;cursor:pointer;padding:0 4px}
+.cart ul{list-style:none;margin:8px 0 0;padding:0}.cart li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.cart li input{width:100%;height:44px;border:0;background:none;padding:0;font-weight:700;border-radius:4px}
+.cart li b{font-size:18px;text-align:end;white-space:nowrap}.cart li small{font-size:14px;color:var(--soft)}
+.q{display:flex;align-items:center;gap:4px}.q button{width:44px;height:44px;border:1px solid var(--line);border-radius:8px;background:none;cursor:pointer;font-size:20px;line-height:1}.q span{min-width:28px;text-align:center}
+.tot{padding:14px 0;border-top:2px solid var(--ink)}.tot div{display:flex;justify-content:space-between;align-items:baseline;gap:12px}.tot b{font-size:clamp(22px,6.6vw,30px);line-height:1.2;white-space:nowrap}
+</style>
+<section class="w cart"><div class="top"><h1>Carrito</h1><button class="txt" id="clear">Vaciar</button></div>
+<p class="note" id="cmsg" role="status" style="margin:4px 0"></p><ul id="items"></ul>
+<div class="tot" id="tot"><div><span id="tn"></span><b id="ta"></b></div><div><span>En pesos chilenos</span><span id="tc"></span></div><div><span>En dólares</span><span id="tu"></span></div></div>
+</section>
 <style>
 .rates{padding-block:22px calc(32px + env(safe-area-inset-bottom))}h1{font-size:22px;line-height:1.2;margin:0 0 14px}
 .g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.full{grid-column:1/-1}
 .rates label{display:block;font-size:15px;margin-bottom:4px}
+.rates h2{font-size:18px;line-height:1.25;margin:22px 0 10px}
+.rates select{width:100%;height:48px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:inherit;font:inherit}
 .rates input{width:100%;height:48px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:none;font-size:18px;font-weight:700}
 .avg{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:15px}.avg b{font-size:24px}
 .note{color:var(--soft);font-size:14px;margin:16px 0}
 #install{margin-top:28px;padding-top:20px;border-top:1px solid var(--line)}#install h2{font-size:18px;margin:0 0 6px}#install p{margin:0 0 12px}
 #reset,#add{min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:8px;background:none;cursor:pointer}
 </style>
-<main class="w rates"><h1>Cotizaciones del dólar</h1>
+<main class="w rates"><h1>Configuración</h1>
+<h2>1. De pesos chilenos a dólar</h2>
+<label for="usd">Pesos chilenos por 1 dólar</label><input id="usd" inputmode="decimal" autocomplete="off">
+<h2>2. De dólar a pesos argentinos</h2>
 <div class="g">
-<div><label for="buy">Argentina, compra</label><input id="buy" inputmode="decimal" autocomplete="off"></div>
-<div><label for="sell">Argentina, venta</label><input id="sell" inputmode="decimal" autocomplete="off"></div>
-<div class="full avg"><span>Promedio argentino usado</span><b id="avg"></b></div>
-<div class="full"><label for="usd">Chile, dólar que cobra la tarjeta</label><input id="usd" inputmode="decimal" autocomplete="off"></div>
+<div class="full"><label for="mode">Qué dólar usar</label><select id="mode"><option value="avg">Oficial, promedio compra y venta</option><option value="sell">Oficial, venta</option><option value="card">Tarjeta, venta más recargo</option><option value="own">Mi propio valor</option></select></div>
+<div data-m="avg"><label for="buy">Compra</label><input id="buy" inputmode="decimal" autocomplete="off"></div>
+<div data-m="avg sell card"><label for="sell">Venta</label><input id="sell" inputmode="decimal" autocomplete="off"></div>
+<div data-m="card"><label for="pct">Recargo (%)</label><input id="pct" inputmode="decimal" autocomplete="off"></div>
+<div class="full" data-m="own"><label for="own">Pesos argentinos por 1 dólar</label><input id="own" inputmode="decimal" autocomplete="off"></div>
+<div class="full avg"><span>1 dólar equivale a</span><b id="avg"></b></div>
 </div>
-<p class="note">Valores iniciales: Argentina, Banco Nación del 24/12/2026. Chile, una compra real con crédito del 27/12/2026 (64.500 CLP = US$ 64,20); el dólar observado era 1.017,05. No se actualizan solos: edítalos cuando cambien.</p>
+<p class="note" id="saved" role="status">Tus cambios se guardan solos en este navegador.</p>
+<p class="note">Valores iniciales: Argentina, Banco Nación del 24/12/2026. Chile, una compra real con crédito del 27/12/2026 (64.500 CLP = US$ 64,20); el dólar observado era 1.017,05. No se actualizan solos.</p>
 <button id="reset">Volver a los valores iniciales</button>
 <section id="install" hidden><h2>Instálala en tu celular</h2><p id="how"></p><button id="add" hidden>Instalar</button></section>
 </main>
 <script>
 {
-const $=i=>document.getElementById(i),KEY='clp-ars',ids=['clp','ars','buy','sell','usd'];
-const base={buy:'1.605',sell:'1.655',usd:'1.004,67'};
+const $=i=>document.getElementById(i),KEY='clp-ars',ids=['clp','ars','buy','sell','usd','pct','own'],MODES=['avg','sell','card','own'];
+const base={buy:'1.605',sell:'1.655',usd:'1.004,67',pct:'30',own:'1.630',mode:'avg'};
 const parse=s=>{s=s.replace(/[^\d.,]/g,'');
  if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');
  else if(/^\d{1,3}(\.\d{3})+$/.test(s))s=s.replace(/\./g,'');
  return s===''?NaN:Number(s)};
-const fmt=(n,d=2)=>Number.isFinite(n)?n.toLocaleString('es-AR',{maximumFractionDigits:d,useGrouping:'always'}):'';
-let side='clp',prices=[],rate=NaN;
-const state=()=>({side,prices,...Object.fromEntries(ids.map(i=>[i,$(i).value]))});
+const fmt=(n,d=2,min=0)=>Number.isFinite(n)?n.toLocaleString('es-AR',{minimumFractionDigits:min,maximumFractionDigits:d,useGrouping:'always'}):'';
+let side='clp',prices=[],rate=NaN,usdRate=NaN,cart=[],old=null;
+const state=()=>({side,prices,cart,mode:$('mode').value,...Object.fromEntries(ids.map(i=>[i,$(i).value]))});
 function clean(l){return (Array.isArray(l)?l:[]).map(x=>({producto:String(x?.producto||'Precio').slice(0,60),clp:Number(x?.clp)})).filter(x=>x.clp>0&&x.clp<1e10).slice(0,8)}
 function drawList(){
  $('list').replaceChildren(...prices.map(x=>{
   const b=document.createElement('button'),n=document.createElement('span'),m=document.createElement('small'),v=document.createElement('b');
   n.textContent=x.producto;m.textContent=fmt(x.clp)+' CLP';n.append(m);
   v.textContent=rate>0?'$ '+fmt(x.clp*rate,0)+' ARS':'—';b.append(n,v);b.onclick=()=>use(x);return b}));
+}
+function drawCart(){
+ $('items').replaceChildren(...cart.map((x,k)=>{
+  const li=document.createElement('li'),n=document.createElement('input'),b=document.createElement('b'),m=document.createElement('small'),q=document.createElement('div'),c=document.createElement('span');
+  n.value=x.n;n.placeholder='Producto '+(k+1);n.maxLength=60;n.setAttribute('aria-label','Nombre del producto '+(k+1));n.oninput=()=>{x.n=n.value;save()};
+  const step=(t,l,v)=>{const e=document.createElement('button');e.textContent=t;e.setAttribute('aria-label',l+' '+(x.n||'producto '+(k+1)));e.onclick=()=>{x.q+=v;old=null;if(x.q<1){old=[...cart.map(y=>y===x?{...x,q:1}:y)];cart=cart.filter(y=>y!==x)}drawCart();save()};return e};
+  c.textContent=x.q;q.className='q';q.append(step('−','Quitar uno de',-1),c,step('+','Sumar uno de',1));li.append(n,b,m,q);return li}));
+ totals();
+}
+function totals(){
+ [...$('items').children].forEach((li,k)=>{const x=cart[k];li.querySelector('b').textContent=rate>0?'$ '+fmt(x.clp*x.q*rate,0)+' ARS':'—';li.querySelector('small').textContent=fmt(x.clp)+' CLP'+(x.q>1?' × '+x.q+' = '+fmt(x.clp*x.q)+' CLP':'')});
+ const t=cart.reduce((a,x)=>a+x.clp*x.q,0),u=cart.reduce((a,x)=>a+x.q,0);
+ $('tot').hidden=!cart.length;$('clear').hidden=!cart.length&&!old;$('clear').textContent=old?'Deshacer':'Vaciar';
+ $('cmsg').textContent=cart.length?'':old?'Carrito vacío.':'Agrega precios para ver cuánto llevas gastado.';
+ $('tn').textContent='Total, '+u+(u===1?' producto':' productos');$('ta').textContent=rate>0?'$ '+fmt(t*rate,0)+' ARS':'—';
+ $('tc').textContent='$ '+fmt(t);$('tu').textContent=usdRate>0?'US$ '+fmt(t/usdRate,2,2):'—';
+}
+let flash=0;
+function addItem(b){
+ const clp=Math.round(parse($('clp').value));if(!(clp>0))return;
+ old=null;cart.push({n:'',clp,q:1});drawCart();save();
+ b.textContent='Agregado: '+fmt(clp)+' CLP';clearTimeout(flash);flash=setTimeout(()=>{$('addc').textContent=$('addl').textContent='Agregar al carrito'},1500);
 }
 function use(x){side='clp';$('clp').value=fmt(x.clp);calc()}
 const say=t=>$('msg').textContent=t;
@@ -166,26 +212,35 @@ $('read').onclick=()=>{paused=!paused;$('read').textContent=paused?'Seguir leyen
 $('close').onclick=stop;
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&stream)stop()});
 function calc(){
- const avg=(parse($('buy').value)+parse($('sell').value))/2,usd=parse($('usd').value),ok=avg>0&&usd>0;
+ const mode=$('mode').value,sell=parse($('sell').value),pct=parse($('pct').value);
+ document.querySelectorAll('[data-m]').forEach(e=>e.hidden=!e.dataset.m.split(' ').includes(mode));
+ const avg=mode==='own'?parse($('own').value):mode==='sell'?sell:mode==='card'?sell*(1+pct/100):(parse($('buy').value)+sell)/2,usd=parse($('usd').value),ok=avg>0&&usd>0;
  $('avg').textContent=avg>0?'$ '+fmt(avg):'—';
  const a=parse($(side).value),d=side==='clp'?a/usd:a/avg,o=side==='clp'?'ars':'clp';
  $(o).value=ok?fmt(side==='clp'?d*avg:d*usd):'';
- rate=ok?avg/usd:NaN;drawList();
- $('via').textContent=!ok?'Completa las cotizaciones con valores mayores a cero.':(Number.isFinite(d)?'Equivale a US$ '+fmt(d)+'. ':'')+'1 CLP = '+fmt(avg/usd,4)+' ARS';
- const ar=parse($('sell').value)*1.3*d;$('card').textContent=ok&&ar>=0?'Con crédito argentino, resumen en pesos: $ '+fmt(ar,0)+' (dólar venta + 30%)':'';
- try{localStorage.setItem(KEY,JSON.stringify(state()))}catch(e){}
+ rate=ok?avg/usd:NaN;usdRate=usd;drawList();totals();
+ $('via').textContent=!ok?'Completa las cotizaciones con valores mayores a cero.':(Number.isFinite(d)?'Equivale a US$\u00a0'+fmt(d,2,2)+'. ':'')+'1 CLP = '+fmt(avg/usd,4)+' ARS';
+ const ar=sell*(1+pct/100)*d,showCard=ok&&mode!=='card'&&ar>=0;
+ $('card').hidden=!showCard;$('card').textContent=showCard?'Con crédito argentino, resumen en pesos: $\u00a0'+fmt(ar,0)+' (dólar venta + '+fmt(pct)+'%)':'';
+ save();
+}
+function save(){
+ try{localStorage.setItem(KEY,JSON.stringify(state()))}catch(e){$('saved').textContent='Este navegador no permite guardar los cambios.'}
 }
 function start(d){
  if(!d||!d.usd){try{d=JSON.parse(localStorage.getItem(KEY))}catch(e){}}
  if(d?.usd==='1.017,05')d.usd=base.usd; // valor inicial anterior
  d={side:'clp',clp:'10.000',ars:'',...base,...(d||{})};
- prices=clean(d.prices);side=d.side==='ars'?'ars':'clp';ids.forEach(i=>$(i).value=d[i]);calc();
+ prices=clean(d.prices);cart=(Array.isArray(d.cart)?d.cart:[]).map(x=>({n:String(x?.n||'').slice(0,60),clp:Number(x?.clp),q:Math.round(Number(x?.q))})).filter(x=>x.clp>0&&x.q>0);drawCart();side=d.side==='ars'?'ars':'clp';$('mode').value=MODES.includes(d.mode)?d.mode:'avg';ids.forEach(i=>$(i).value=d[i]);calc();
 }
 ids.forEach(i=>{
  $(i).addEventListener('input',()=>{if(i==='clp'||i==='ars')side=i;calc()});
  $(i).addEventListener('focus',e=>e.target.select());
  $(i).addEventListener('blur',e=>{const n=parse(e.target.value);if(Number.isFinite(n))e.target.value=fmt(n)});
 });
+$('mode').onchange=calc;
+$('addc').onclick=e=>addItem(e.target);$('addl').onclick=e=>addItem(e.target);
+$('clear').onclick=()=>{if(old){cart=old;old=null}else{old=cart;cart=[]}drawCart();save()};
 document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{side='clp';$('clp').value=fmt(+b.dataset.v);calc()});
 $('reset').onclick=()=>{for(const k in base)$(k).value=base[k];calc()};
 start();
