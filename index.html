@@ -22,6 +22,7 @@ h1{font-size:22px;line-height:1.2;margin:0}h2{font-size:18px;line-height:1.25;ma
 .cl{background:var(--cl);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 0 22px}
 .ar{background:var(--ar);color:var(--arink);padding:22px 0;flex:1}
 .top{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px}
+.nav{display:flex;align-items:center;gap:14px}
 .ico{width:44px;height:44px;flex:none;display:grid;place-items:center;border:0;background:none;padding:0;margin-right:-10px}.ico svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .big{width:100%;min-height:54px;border:0;border-radius:10px;font-weight:700;font-size:17px;padding:8px 12px}
 .txt{min-height:44px;border:0;background:none;text-decoration:underline;text-underline-offset:3px;padding:0 4px}
@@ -48,7 +49,7 @@ body::before{content:'';position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .note{color:var(--soft);font-size:14px;margin:10px 0}.note:empty{display:none}
 </style></head><body>
 <section class="band cl"><div class="w">
-<div class="top"><label for="clp">Pesos chilenos</label><button class="ico" id="cfg" aria-label="Configuración"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg></button></div>
+<div class="top"><label for="clp">Pesos chilenos</label><span class="nav"><button class="txt" id="gobuy">Compras</button><button class="ico" id="cfg" aria-label="Configuración"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg></button></span></div>
 <input id="clp" inputmode="decimal" autocomplete="off" placeholder="0">
 <div id="cam"><button class="big" id="golive">Leer precio con la cámara</button><div class="alt"><button class="txt" id="shoot">Sacar foto</button><button class="txt" id="pick">Elegir foto</button></div></div>
 <input type="file" id="f-shoot" accept="image/*" capture="environment" hidden><input type="file" id="f-pick" accept="image/*" hidden>
@@ -71,14 +72,28 @@ body::before{content:'';position:fixed;inset:0 0 auto;height:env(safe-area-inset
 #items a{grid-column:1/-1;justify-self:start;min-height:44px;display:flex;align-items:center;color:inherit;text-underline-offset:3px}
 #items select{justify-self:start;max-width:100%;height:44px;padding:0 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
 .q{display:flex;align-items:center;gap:4px}.q button{width:44px;height:44px;border:1px solid var(--line);border-radius:8px;background:none;font-size:20px;line-height:1}.q span{min-width:28px;text-align:center}
-#tot{padding:14px 0;border-top:2px solid var(--ink)}#tot div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:2px 0}#tot b{font-size:clamp(24px,7.4vw,32px);line-height:1.2;white-space:nowrap}#tot .bar{display:block;padding:0}
+.tot{padding:14px 0;border-top:2px solid var(--ink)}.tot div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:2px 0}.tot b{font-size:clamp(24px,7.4vw,32px);line-height:1.2;white-space:nowrap}.tot .bar{display:block;padding:0}
 .bar{height:12px;margin:12px 0 6px;border-radius:6px;background:light-dark(#dde5ec,#2b3845);overflow:hidden}.bar i{display:block;height:100%;background:light-dark(#1f7fb0,#8fd0f2)}.over .bar i{background:light-dark(#c8202f,#ff7b86)}#bmsg{margin:0;font-weight:700}
 </style><div class="w">
 <div class="top"><h1 id="hcart">Carrito</h1><button class="ico" data-close aria-label="Cerrar carrito"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
 <p class="note" id="cmsg" role="status"></p><ul id="items"></ul>
-<div id="tot"><div><span>Total</span><b id="ta"></b></div><div><span>En dólares</span><span id="tu"></span></div><div><span>En pesos chilenos</span><span id="tc"></span></div><div><span id="tl"></span><span id="tx"></span></div>
+<div class="tot" id="tot"><div><span>Total</span><b id="ta"></b></div><div><span>En dólares</span><span id="tu"></span></div><div><span>En pesos chilenos</span><span id="tc"></span></div><div><span id="tl"></span><span id="tx"></span></div>
 <section id="bview" hidden><div class="bar"><i id="bfill"></i></div><p id="bmsg" role="status"></p></section></div>
+<form id="fsave" hidden><label for="note">Tienda o nota (opcional)</label><input id="note" maxlength="60" autocomplete="off" enterkeyhint="done"><button class="big" id="saveb">Guardar compra</button></form>
 <button class="txt" id="clear">Vaciar carrito</button>
+</div></dialog>
+
+<dialog id="dbuy" aria-labelledby="hbuy"><style>
+#fsave{padding:14px 0 6px;border-top:1px solid var(--line)}#fsave label{display:block;font-size:15px;margin-bottom:4px}#fsave input{width:100%;height:48px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:17px}#saveb{margin-top:10px;background:var(--ink);color:var(--bg)}
+#dbuy .tot{border-top:0;border-bottom:2px solid var(--ink)}#days h2{display:flex;justify-content:space-between;gap:12px;margin:24px 0 4px;font-size:16px}#days h2 span:last-child{white-space:nowrap;flex:none}
+#days details{border-top:1px solid var(--line)}#days summary{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:60px;text-decoration:none;list-style:none}#days summary::-webkit-details-marker{display:none}
+#days summary span{overflow-wrap:anywhere}#days summary span small{text-decoration:underline;text-underline-offset:3px}#days summary b{white-space:nowrap;flex:none;text-align:end}#days small{display:block;font-size:14px;font-weight:500;color:var(--soft)}
+#days ul{list-style:none;margin:0;padding:0 0 4px}#days li{display:flex;justify-content:space-between;gap:12px;padding:5px 0;font-size:15px}#days li span:first-child{overflow-wrap:anywhere}#days li span:last-child{white-space:nowrap}.acts{display:flex;gap:20px;padding-bottom:8px}
+</style><div class="w">
+<div class="top"><h1 id="hbuy">Compras</h1><button class="ico" data-close aria-label="Cerrar compras"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+<p class="note" id="bmsg2" role="status"></p><button class="txt" id="undo" hidden>Deshacer</button>
+<div class="tot" id="btot"></div><div id="days"></div>
+<p class="note" id="bfoot">Cada compra conserva el dólar del día en que la guardaste. Se guardan solo en este celular.</p>
 </div></dialog>
 
 <dialog id="dcfg" aria-labelledby="hcfg"><style>
@@ -102,7 +117,7 @@ body::before{content:'';position:fixed;inset:0 0 auto;height:env(safe-area-inset
 <div class="full"><label for="pct">Impuesto si pagas la tarjeta en pesos (%)</label><input id="pct" inputmode="decimal" autocomplete="off"></div>
 </div>
 <p class="note" id="avg"></p>
-<h2>Presupuesto</h2>
+<h2>Presupuesto por compra</h2>
 <div class="g" style="grid-template-columns:minmax(0,1fr) 112px"><input id="budget" aria-label="Presupuesto" inputmode="decimal" autocomplete="off" placeholder="Sin límite"><select id="bcur" aria-label="Moneda del presupuesto"><option value="ars">ARS</option><option value="clp">CLP</option><option value="usd">USD</option></select></div>
 <section id="install" hidden><h2>Instálala en tu celular</h2><p id="how" style="margin:0 0 10px"></p><button class="box" id="add" hidden>Instalar</button></section>
 <h2>Cámara sin conexión</h2>
@@ -113,7 +128,7 @@ body::before{content:'';position:fixed;inset:0 0 auto;height:env(safe-area-inset
 </div></dialog>
 <script>
 {
-const VERSION='1.0.1',RELEASED='27/12/2026'; // subir en cada publicación
+const VERSION='1.1.0',RELEASED='27/12/2026'; // subir en cada publicación
 const $=i=>document.getElementById(i),KEY='clp-ars',ids=['clp','ars','buy','sell','usd','pct','own'],MODES=['avg','sell','own'];
 const base={buy:'1.605',sell:'1.655',usd:'1.004,67',pct:'30',own:'1.630',mode:'avg'};
 const parse=s=>{s=s.replace(/[^\d.,]/g,'');
@@ -145,7 +160,7 @@ function drawCart(){
 function totals(){
  [...$('items').children].forEach((li,k)=>{const x=cart[k];li.querySelector('b').textContent=rate>0?'$\u00a0'+fmt(cost(x)*rate,0):'—';li.querySelector('small').textContent=fmt(x.clp)+' CLP'+(x.q>1?' × '+x.q:'')+(x.d?' − '+x.d+'%':'')+(x.q>1||x.d?' = '+fmt(cost(x),0)+' CLP':'')});
  const t=cart.reduce((a,x)=>a+cost(x),0),u=cart.reduce((a,x)=>a+x.q,0),A=rate>0?'$\u00a0'+fmt(t*rate,0):'—',U=usdRate>0?'US$\u00a0'+fmt(t/usdRate,2,2):'—';
- $('tot').hidden=!cart.length;$('clear').hidden=!cart.length&&!old;$('clear').textContent=old?'Deshacer':'Vaciar carrito';
+ $('tot').hidden=$('fsave').hidden=!cart.length;$('clear').hidden=!cart.length&&!old;$('clear').textContent=old?'Deshacer':'Vaciar carrito';
  $('cmsg').textContent=cart.length?'':old?'Carrito vacío.':'Agrega precios para ver cuánto llevas gastado.';
  $('ta').textContent=A;$('tu').textContent=U;$('tc').textContent='$\u00a0'+fmt(t,0);
  $('tl').textContent='Con impuesto ('+fmt(parse($('pct').value))+'%)';$('tx').textContent=taxRate>0?'$\u00a0'+fmt(t*taxRate,0):'—';
@@ -387,6 +402,43 @@ $('addc').onclick=e=>addItem(e.target);$('addl').onclick=e=>addItem(e.target);
 $('clear').onclick=()=>{if(old){cart=old;old=null}else{old=cart;cart=[]}drawCart();save()};
 const open=(d,b)=>b.addEventListener('click',()=>{if(stream)stop();$(d).showModal()});
 open('dcart',$('bar'));open('dcfg',$('cfg'));
+$('gobuy').addEventListener('click',()=>{gone=null;drawBuys()});open('dbuy',$('gobuy'));
+// Compras guardadas: cada una lleva sus productos y el cambio de ese momento.
+const BKEY='clp-ars-purchases',pos=n=>Number.isFinite(n)&&n>0;
+let buys=[],gone=null;
+const loadBuys=()=>{try{const l=JSON.parse(localStorage.getItem(BKEY));buys=(Array.isArray(l)?l:[]).map(b=>({at:Number(b?.at),note:String(b?.note||'').slice(0,60),rate:Number(b?.rate),usd:Number(b?.usd),tax:Number(b?.tax),pct:Number(b?.pct)||0,items:(Array.isArray(b?.items)?b.items:[]).map(x=>({n:String(x?.n||'').slice(0,60),clp:Number(x?.clp),q:Math.round(Number(x?.q)),d:DISC.includes(x?.d)?x.d:0})).filter(x=>pos(x.clp)&&x.q>0)})).filter(b=>pos(b.at)&&pos(b.rate)&&pos(b.usd)&&b.items.length)}catch(e){buys=[]}};
+const saveBuys=()=>{try{localStorage.setItem(BKEY,JSON.stringify(buys));return true}catch(e){return false}};
+const el=(t,x,...k)=>{const e=document.createElement(t);if(x)e.textContent=x;e.append(...k);return e};
+const sum=l=>l.reduce((a,b)=>{const c=b.items.reduce((t,x)=>t+cost(x),0);return{ars:a.ars+c*b.rate,usd:a.usd+c/b.usd,clp:a.clp+c,tax:a.tax+c*b.tax}},{ars:0,usd:0,clp:0,tax:0});
+const ARS=n=>'$\u00a0'+fmt(n,0),USD=n=>'US$\u00a0'+fmt(n,2,2),plural=(n,a)=>n+' '+a+(n===1?'':'s');
+function drawBuys(text){
+ const all=sum(buys),days=new Map();
+ $('bmsg2').textContent=text||(buys.length?'':'Todavía no guardaste compras. Arma un carrito y toca "Guardar compra".');$('undo').hidden=!gone;
+ $('btot').hidden=$('bfoot').hidden=!buys.length;
+ const row=(a,b,t='span')=>el('div','',el('span',a),el(t,b));
+ $('btot').replaceChildren(row('Total, '+plural(buys.length,'compra'),ARS(all.ars),'b'),row('En dólares',USD(all.usd)),row('En pesos chilenos',ARS(all.clp)),row('Con impuesto',ARS(all.tax)));
+ for(const b of [...buys].sort((a,b)=>b.at-a.at)){const k=new Date(b.at).toDateString();days.has(k)?days.get(k).push(b):days.set(k,[b])}
+ $('days').replaceChildren(...[...days.values()].flatMap(l=>{
+  const d=new Date(l[0].at).toLocaleDateString('es-AR',{weekday:'long',day:'numeric',month:'long',...(new Date(l[0].at).getFullYear()!==new Date().getFullYear()&&{year:'numeric'})}),t=sum(l);
+  return[el('h2','',el('span',d[0].toUpperCase()+d.slice(1)),el('span',USD(t.usd))),...l.map(b=>{
+   const s=sum([b]),n=b.items.reduce((a,x)=>a+x.q,0),hour=new Date(b.at).toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit',hour12:false});
+   const back=el('button','Devolver al carrito'),del=el('button','Eliminar');back.className=del.className='txt';
+   const drop=()=>{buys=buys.filter(x=>x!==b);saveBuys()};
+   del.onclick=()=>{gone=b;drop();drawBuys('Compra eliminada.')};
+   back.onclick=()=>{gone=null;old=null;cart.push(...b.items.map(x=>({...x})));drop();drawCart();save();$('note').value=b.note;$('dbuy').close();$('dcart').showModal()};
+   const acts=el('div','',back,del);acts.className='acts';
+   return el('details','',el('summary','',el('span',b.note||'Compra',el('small',hour+' · '+plural(n,'producto'))),el('b',ARS(s.ars),el('small',USD(s.usd)))),
+    el('ul','',...b.items.map((x,i)=>el('li','',el('span',(x.n||'Producto '+(i+1))+(x.q>1?' × '+x.q:'')+(x.d?' (−'+x.d+'%)':'')),el('span',fmt(cost(x),0)+' CLP')))),acts)})]}));
+}
+$('undo').onclick=()=>{if(gone){buys.push(gone);gone=null;saveBuys()}drawBuys()};
+$('fsave').onsubmit=e=>{
+ e.preventDefault();if(!cart.length)return;
+ if(!(rate>0&&usdRate>0)){$('cmsg').textContent='Revisa las cotizaciones en Configuración antes de guardar.';return}
+ buys.push({at:Date.now(),note:$('note').value.trim(),rate,usd:usdRate,tax:taxRate>0?taxRate:rate,pct:parse($('pct').value)||0,items:cart.map(x=>({...x}))});
+ if(!saveBuys()){buys.pop();$('cmsg').textContent='No pude guardar la compra en este navegador. El carrito sigue igual.';return}
+ cart=[];old=null;gone=null;$('note').value='';$('note').blur();drawCart();save();$('dcart').close();drawBuys('Compra guardada.');$('dbuy').showModal();$('dbuy').scrollTop=0;
+};
+loadBuys();
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
 $('dcart').addEventListener('close',()=>{old=null;totals()});
 $('reset').onclick=()=>{for(const k in base)$(k).value=base[k];rateDate='';$('auto').checked=true;calc();rateMsg();refresh(true)};
@@ -429,7 +481,7 @@ async function saveReader(){
   const c=await caches.open('clp-ars-reader-v1'),total=files.reduce((a,f)=>a+f[1],0);let base=0,last=-1;
   const show=n=>{const p=Math.min(99,Math.floor(n/total*100));if(p!==last){last=p;showDl(p,'Descargando el lector: '+p+'%. Deja la app abierta.')}};
   for(const [f,size] of files){
-   if(!await c.match(READER+f)){let got=0;show(base);const res=await download(READER+f,n=>{got+=n;show(base+Math.min(got,size))});if(got!==size)throw new Error('incompleto');await c.put(READER+f,res)}
+   if(!await c.match(READER+f)){let got=0;show(base);const res=await download(READER+f,n=>{got+=n;show(base+Math.min(got,size))});if(got<size)throw new Error('incompleto');await c.put(READER+f,res)}
    base+=size;
   }
   tries=0;showDl(null,'✓ Lista. Puedes leer precios sin internet.');
