@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Peso chileno a argentino</title>
+<meta name="description" content="Convierte pesos chilenos a argentinos por dólar oficial, a mano o leyendo el precio con la cámara.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#10161d);--ink:light-dark(#14202c,#f1f5f8);--soft:light-dark(#52616f,#a9b7c4);--line:light-dark(#8494a3,#5d6d7c);--cl:light-dark(#c8202f,#8f1823);--ar:light-dark(#8fd0f2,#17506f);--arink:light-dark(#0b2536,#f1f9fe)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.45 Archivo,system-ui,sans-serif;overflow-x:clip}
+.w{max-width:640px;margin:auto;padding:0 20px}
+input,button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid currentColor;outline-offset:2px}
+.band{padding:20px 0}.band label{display:block}
+.band input{width:100%;border:0;border-bottom:2px solid currentColor;background:none;font-size:clamp(36px,11vw,56px);font-weight:700;line-height:1.2;padding:2px 0;border-radius:0;font-variant-numeric:tabular-nums}
+.cl{background:var(--cl);color:#fff}.ar{background:var(--ar);color:var(--arink)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.chips button{min-height:44px;padding:0 14px;border:1px solid #fff;border-radius:22px;background:none;cursor:pointer}
+</style></head><body>
+<section class="band cl"><div class="w">
+<label for="clp">Pesos chilenos (CLP)</label>
+<input id="clp" inputmode="decimal" autocomplete="off">
+<div class="chips"><button data-v="1000">1.000</button><button data-v="10000">10.000</button><button data-v="50000">50.000</button><button data-v="100000">100.000</button></div>
+<style>
+.cam{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:14px}
+.cam button,#read,#close{min-height:48px;padding:6px 12px;border:1px solid #fff;border-radius:8px;background:none;cursor:pointer}
+.cam #shoot,#read{background:#fff;color:#8f1823;font-weight:700}.cam #shoot{grid-column:1/-1}
+button:disabled{opacity:.6}[hidden]{display:none!important}
+#live{margin-top:14px}.view{position:relative}.view video{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;background:#000;border-radius:8px}
+.view i{position:absolute;inset:22% 10%;border:3px solid #fff;border-radius:8px;pointer-events:none}
+.view strong{position:absolute;left:8px;right:8px;bottom:8px;padding:8px 10px;border-radius:8px;background:#fff;color:#14202c;font-size:20px;line-height:1.2;text-align:center}
+.row{display:grid;grid-template-columns:2fr 1fr;gap:8px;margin-top:8px}
+#msg{margin:12px 0 0}#msg:empty{display:none}
+#list{margin-top:10px}#list button{display:flex;justify-content:space-between;align-items:center;gap:14px;width:100%;min-height:56px;padding:8px 0;border:0;border-top:1px solid #fff;background:none;text-align:start;cursor:pointer}
+#list span{overflow-wrap:anywhere}#list small{display:block;font-size:14px}#list b{font-size:20px;white-space:nowrap}
+</style>
+<div class="cam" id="cam"><button id="shoot">Sacar foto a la etiqueta</button><button id="golive">Cámara en vivo</button><button id="pick">Elegir de la galería</button></div>
+<input type="file" id="f-shoot" accept="image/*" capture="environment" hidden><input type="file" id="f-pick" accept="image/*" hidden>
+<div id="live" hidden><div class="view"><video id="video" playsinline muted autoplay aria-label="Cámara en vivo"></video><i></i><strong id="tag" hidden></strong></div>
+<div class="row"><button id="read">Congelar precio</button><button id="close">Cerrar</button></div></div>
+<p id="msg" role="status"></p><div id="list"></div>
+</div></section>
+<section class="band ar"><div class="w">
+<label for="ars">Pesos argentinos (ARS)</label>
+<input id="ars" inputmode="decimal" autocomplete="off">
+<p id="via" aria-live="polite" style="margin:12px 0 0"></p>
+</div></section>
+<style>
+.rates{padding-block:22px 32px}h1{font-size:22px;line-height:1.2;margin:0 0 14px}
+.g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.full{grid-column:1/-1}
+.rates label{display:block;font-size:15px;margin-bottom:4px}
+.rates input{width:100%;height:48px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:none;font-size:18px;font-weight:700}
+.avg{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:15px}.avg b{font-size:24px}
+.note{color:var(--soft);font-size:14px;margin:16px 0}
+#reset{min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:8px;background:none;cursor:pointer}
+</style>
+<main class="w rates"><h1>Cotizaciones del dólar</h1>
+<div class="g">
+<div><label for="buy">Argentina, compra</label><input id="buy" inputmode="decimal" autocomplete="off"></div>
+<div><label for="sell">Argentina, venta</label><input id="sell" inputmode="decimal" autocomplete="off"></div>
+<div class="full avg"><span>Promedio argentino usado</span><b id="avg"></b></div>
+<div class="full"><label for="usd">Chile, dólar observado</label><input id="usd" inputmode="decimal" autocomplete="off"></div>
+</div>
+<p class="note">Valores iniciales: Banco Nación y Banco Central de Chile, último día hábil (24/12/2026). No se actualizan solos: edítalos cuando cambien.</p>
+<button id="reset">Volver a los valores iniciales</button>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i),KEY='clp-ars',ids=['clp','ars','buy','sell','usd'];
+const base={buy:'1.605',sell:'1.655',usd:'1.017,05'};
+const parse=s=>{s=s.replace(/[^\d.,]/g,'');
+ if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');
+ else if(/^\d{1,3}(\.\d{3})+$/.test(s))s=s.replace(/\./g,'');
+ return s===''?NaN:Number(s)};
+const fmt=(n,d=2)=>Number.isFinite(n)?n.toLocaleString('es-AR',{maximumFractionDigits:d,useGrouping:'always'}):'';
+let side='clp',prices=[],rate=NaN;
+const state=()=>({side,prices,...Object.fromEntries(ids.map(i=>[i,$(i).value]))});
+function clean(l){return (Array.isArray(l)?l:[]).map(x=>({producto:String(x?.producto||'Precio').slice(0,60),clp:Number(x?.clp)})).filter(x=>x.clp>0&&x.clp<1e10).slice(0,8)}
+function drawList(){
+ $('list').replaceChildren(...prices.map(x=>{
+  const b=document.createElement('button'),n=document.createElement('span'),m=document.createElement('small'),v=document.createElement('b');
+  n.textContent=x.producto;m.textContent=fmt(x.clp)+' CLP';n.append(m);
+  v.textContent=rate>0?'$ '+fmt(x.clp*rate,0)+' ARS':'—';b.append(n,v);b.onclick=()=>use(x);return b}));
+}
+function use(x){side='clp';$('clp').value=fmt(x.clp);calc()}
+const say=t=>$('msg').textContent=t;
+let busy=false,stream=null;
+function toBlob(src,w,h){const k=Math.min(1,1400/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext('2d').drawImage(src,0,0,c.width,c.height);
+ return new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(new Error('image')),'image/jpeg',.88))}
+let worker=null,loading=null;
+const LIB='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+function getWorker(){
+ return loading??=(async()=>{
+  if(!window.Tesseract)await new Promise((ok,no)=>{const t=document.createElement('script');t.src=window.OCR_LIB||LIB;t.onload=ok;t.onerror=()=>{t.remove();no(new Error('net'))};document.head.append(t)});
+  worker=await Tesseract.createWorker('eng',1,window.OCR_OPTS||{});
+  await worker.setParameters({tessedit_pageseg_mode:'11'});return worker;
+ })().catch(e=>{loading=null;throw new Error('net')});
+}
+// Un precio lleva $ o separador de miles; así se descartan códigos y gramajes.
+function findPrices(words){
+ const out=[];
+ words.forEach((w,k)=>{
+  const t=w.text.replace(/[,·]/g,'.'),m=t.match(/^(\D*?)(\d{1,3}(?:\.\d{3})+|\d{2,7})(?!\d|\.\d)/);
+  if(!m)return;
+  const prev=words[k-1]?.text||'',cash=/[$S]$/.test(m[1])||/^[$S]$/.test(prev),dot=m[2].includes('.');
+  const clp=Number(m[2].replace(/\./g,''));
+  if(!(cash||dot)||clp<50||w.confidence<45)return;
+  out.push({producto:'Precio leído',clp,h:w.bbox.y1-w.bbox.y0});
+ });
+ out.sort((a,b)=>b.h-a.h);
+ return out.filter((x,k)=>out.findIndex(y=>y.clp===x.clp)===k).slice(0,8);
+}
+async function ocr(blob){const w=await getWorker();return findPrices((await w.recognize(blob)).data.words||[])}
+async function scan(getBlob){
+ if(busy)return;busy=true;const bs=['shoot','golive','pick'];bs.forEach(i=>$(i).disabled=true);
+ say(worker?'Leyendo el precio…':'Preparando el lector (la primera vez tarda un poco)…');
+ try{
+  const got=await ocr(await getBlob());
+  if(!got.length){say('No encontré un precio legible. Acércate a la etiqueta y evita los reflejos.');return}
+  prices=clean(got);use(got[0]);say(got.length>1?'Toca un precio para pasarlo a la calculadora.':'Revisa que coincida con la etiqueta.');
+ }catch(e){say(e?.message==='image'?'No pude abrir esa imagen. Prueba con otra foto.':e?.message==='net'?'No pude cargar el lector. Revisa tu conexión e inténtalo otra vez.':'No pude leer la foto. Inténtalo otra vez.')}
+ finally{busy=false;bs.forEach(i=>$(i).disabled=false)}
+}
+// En vivo: lee solo el recuadro y acepta un precio cuando sale igual dos veces seguidas.
+function crop(v){
+ const W=v.videoWidth,H=v.videoHeight,k=Math.max(v.clientWidth/W,v.clientHeight/H),w=v.clientWidth*.8/k,h=v.clientHeight*.56/k,z=Math.min(1,1000/w),c=document.createElement('canvas');
+ c.width=w*z;c.height=h*z;c.getContext('2d').drawImage(v,(W-w)/2,(H-h)/2,w,h,0,0,c.width,c.height);
+ return new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(new Error('image')),'image/jpeg',.9));
+}
+let paused=false;
+async function loop(mine){
+ let last=0;say('Preparando el lector (la primera vez tarda un poco)…');
+ try{await getWorker()}catch(e){if(stream===mine){stop();say('No pude cargar el lector. Revisa tu conexión e inténtalo otra vez.')}return}
+ if(stream===mine)say('Encuadra el precio dentro del recuadro.');
+ while(stream===mine){
+  const v=$('video');
+  if(!paused&&v.videoWidth)try{
+   const got=await ocr(await crop(v));if(stream!==mine)return;
+   const n=got[0]?.clp||0;
+   if(n&&n===last&&!paused){prices=[];use(got[0]);$('tag').textContent=fmt(n)+' CLP = $ '+fmt(n*rate,0)+' ARS';$('tag').hidden=false;say('')}
+   last=n;
+  }catch(e){}
+  await new Promise(f=>setTimeout(f,250));
+ }
+}
+function fromFile(f){return new Promise((ok,no)=>{const u=URL.createObjectURL(f),im=new Image();im.onload=()=>toBlob(im,im.naturalWidth,im.naturalHeight).then(ok,no).finally(()=>URL.revokeObjectURL(u));im.onerror=()=>{URL.revokeObjectURL(u);no(new Error('image'))};im.src=u})}
+function stop(){stream?.getTracks().forEach(t=>t.stop());stream=null;$('video').srcObject=null;$('live').hidden=true;$('tag').hidden=true;paused=false;$('read').textContent='Congelar precio';$('cam').hidden=false}
+for(const i of['shoot','pick']){$(i).onclick=()=>$('f-'+i).click();$('f-'+i).onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)scan(()=>fromFile(f))}}
+$('golive').onclick=async()=>{
+ say('');$('golive').disabled=true;
+ try{
+  stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920}}});
+  $('video').srcObject=stream;$('live').hidden=false;$('cam').hidden=true;await $('video').play().catch(()=>{});loop(stream);
+ }catch(e){$('golive').hidden=true;say('La cámara en vivo no está disponible aquí. Usa "Sacar foto a la etiqueta".')}
+ finally{$('golive').disabled=false}
+};
+$('read').onclick=()=>{paused=!paused;$('read').textContent=paused?'Seguir leyendo':'Congelar precio';paused?$('video').pause():$('video').play()};
+$('close').onclick=stop;
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&stream)stop()});
+function calc(){
+ const avg=(parse($('buy').value)+parse($('sell').value))/2,usd=parse($('usd').value),ok=avg>0&&usd>0;
+ $('avg').textContent=avg>0?'$ '+fmt(avg):'—';
+ const a=parse($(side).value),d=side==='clp'?a/usd:a/avg,o=side==='clp'?'ars':'clp';
+ $(o).value=ok?fmt(side==='clp'?d*avg:d*usd):'';
+ rate=ok?avg/usd:NaN;drawList();
+ $('via').textContent=!ok?'Completa las cotizaciones con valores mayores a cero.':(Number.isFinite(d)?'Equivale a US$ '+fmt(d)+'. ':'')+'1 CLP = '+fmt(avg/usd,4)+' ARS';
+ try{localStorage.setItem(KEY,JSON.stringify(state()))}catch(e){}
+}
+function start(d){
+ if(!d||!d.usd){try{d=JSON.parse(localStorage.getItem(KEY))}catch(e){}}
+ d={side:'clp',clp:'10.000',ars:'',...base,...(d||{})};
+ prices=clean(d.prices);side=d.side==='ars'?'ars':'clp';ids.forEach(i=>$(i).value=d[i]);calc();
+}
+ids.forEach(i=>{
+ $(i).addEventListener('input',()=>{if(i==='clp'||i==='ars')side=i;calc()});
+ $(i).addEventListener('focus',e=>e.target.select());
+ $(i).addEventListener('blur',e=>{const n=parse(e.target.value);if(Number.isFinite(n))e.target.value=fmt(n)});
+});
+document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{side='clp';$('clp').value=fmt(+b.dataset.v);calc()});
+$('reset').onclick=()=>{for(const k in base)$(k).value=base[k];calc()};
+start();
+}
+</script></body></html>
