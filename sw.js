@@ -1,4 +1,4 @@
-const CACHE='clp-ars-v2',READER='clp-ars-reader-v1';
+const CACHE='clp-ars-v3',READER='clp-ars-reader-v1';
 const SHELL=['./','manifest.webmanifest','icon-192.png','icon-512.png','apple-touch-icon.png'];
 const FONTS=['fonts.googleapis.com','fonts.gstatic.com'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting())));
@@ -19,6 +19,7 @@ const networkFirst=async e=>{
 self.addEventListener('fetch',e=>{
   if(e.request.method!=='GET')return;
   const url=new URL(e.request.url);
+  if(url.searchParams.has('dl'))return; // descarga del lector: la página la guarda ella misma
   if(url.origin===location.origin)e.respondWith(url.pathname.includes('/reader/')?cacheFirst(READER,e):networkFirst(e));
   else if(FONTS.includes(url.hostname))e.respondWith(cacheFirst(CACHE,e));
 });

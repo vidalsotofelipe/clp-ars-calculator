@@ -38,7 +38,13 @@ h1{font-size:22px;line-height:1.2;margin:0}h2{font-size:18px;line-height:1.25;ma
 #bar .w{display:flex;justify-content:space-between;align-items:center;gap:12px}#bar span span{display:block}#bar b{display:block;font-size:22px;line-height:1.2;white-space:nowrap;text-align:end}#bar small{display:block;font-size:14px;color:var(--soft);text-align:end}#bar u{text-underline-offset:3px}
 #bar.over b,.over #bmsg{color:light-dark(#b01927,#ff9aa2)}
 dialog{width:100%;max-width:none;height:100%;max-height:none;margin:0;padding:0;border:0;background:var(--bg);color:var(--ink);overscroll-behavior:contain}
-dialog .w{padding-block:calc(10px + env(safe-area-inset-top)) calc(32px + env(safe-area-inset-bottom))}
+dialog .w{padding-block:0 calc(32px + env(safe-area-inset-bottom))}dialog .top{position:sticky;top:0;z-index:1;margin:0 -20px;padding:calc(10px + env(safe-area-inset-top)) 20px 6px;background:var(--bg)}
+dialog::backdrop{background:var(--bg)}body:has(dialog[open]){background:var(--bg)}body:has(dialog[open])>:not(dialog){visibility:hidden}
+body::before{content:'';position:fixed;inset:0 0 auto;height:env(safe-area-inset-top);background:var(--cl);z-index:1}
+/* App instalada en iPhone: 100% y 100dvh no incluyen la barra de estado */
+@media(display-mode:standalone){body{min-height:100vh}dialog{height:100vh}}
+.dl{margin-top:10px;font-size:14px}.dl p{margin:0}.dl i{display:block;height:6px;margin-top:6px;border-radius:3px;background:color-mix(in srgb,currentColor 30%,transparent);overflow:hidden}.dl i::before{content:'';display:block;height:100%;width:var(--p,0%);background:currentColor;transition:width .2s}
+@media (prefers-reduced-motion:reduce){*,*::before{transition:none!important}}
 .note{color:var(--soft);font-size:14px;margin:10px 0}.note:empty{display:none}
 </style></head><body>
 <section class="band cl"><div class="w">
@@ -46,6 +52,7 @@ dialog .w{padding-block:calc(10px + env(safe-area-inset-top)) calc(32px + env(sa
 <input id="clp" inputmode="decimal" autocomplete="off" placeholder="0">
 <div id="cam"><button class="big" id="golive">Leer precio con la cámara</button><div class="alt"><button class="txt" id="shoot">Sacar foto</button><button class="txt" id="pick">Elegir foto</button></div></div>
 <input type="file" id="f-shoot" accept="image/*" capture="environment" hidden><input type="file" id="f-pick" accept="image/*" hidden>
+<div class="dl" id="dlm" hidden><p></p><i></i></div>
 <div id="live" hidden><div class="view"><video id="video" playsinline muted autoplay aria-label="Cámara en vivo"></video><i></i><strong id="tag" hidden></strong></div>
 <div class="row"><button class="big" id="addl">Agregar al carrito</button><button class="big" id="close">Cerrar</button></div></div>
 <p id="msg" role="status"></p><div id="list"></div>
@@ -98,14 +105,15 @@ dialog .w{padding-block:calc(10px + env(safe-area-inset-top)) calc(32px + env(sa
 <h2>Presupuesto</h2>
 <div class="g" style="grid-template-columns:minmax(0,1fr) 112px"><input id="budget" aria-label="Presupuesto" inputmode="decimal" autocomplete="off" placeholder="Sin límite"><select id="bcur" aria-label="Moneda del presupuesto"><option value="ars">ARS</option><option value="clp">CLP</option><option value="usd">USD</option></select></div>
 <section id="install" hidden><h2>Instálala en tu celular</h2><p id="how" style="margin:0 0 10px"></p><button class="box" id="add" hidden>Instalar</button></section>
-<p class="note" id="off" role="status" style="margin-top:24px"></p>
+<h2>Cámara sin conexión</h2>
+<p id="off" role="status" style="margin:0"></p><div class="dl" id="dls" hidden><i></i></div><button class="box" id="redl" style="margin-top:10px" hidden>Descargar ahora</button>
 <p class="note" id="saved" role="status">Tus cambios se guardan solos en este navegador. Dólar oficial de <a href="https://dolarapi.com" style="color:inherit">DolarApi</a>.</p>
 <button class="box" id="reset">Volver a los valores iniciales</button>
 <p class="note" id="version" style="margin:24px 0 0;text-align:center"></p>
 </div></dialog>
 <script>
 {
-const VERSION='1.0.0',RELEASED='27/12/2026'; // subir en cada publicación
+const VERSION='1.0.1',RELEASED='27/12/2026'; // subir en cada publicación
 const $=i=>document.getElementById(i),KEY='clp-ars',ids=['clp','ars','buy','sell','usd','pct','own'],MODES=['avg','sell','own'];
 const base={buy:'1.605',sell:'1.655',usd:'1.004,67',pct:'30',own:'1.630',mode:'avg'};
 const parse=s=>{s=s.replace(/[^\d.,]/g,'');
@@ -172,10 +180,11 @@ function addItem(b){
 function use(x){side='clp';$('clp').value=fmt(x.clp);calc()}
 const say=t=>$('msg').textContent=t;
 let busy=false,stream=null;
-let worker=null,loading=null;
+let worker=null,loading=null,keeping=null;
 const READER=new URL('reader/',location.href).href;
 function getWorker(){
  return loading??=(async()=>{
+  if(keeping)await keeping; // evita bajar dos veces lo mismo
   if(!window.Tesseract)await new Promise((ok,no)=>{const t=document.createElement('script');t.src=READER+'tesseract.min.js';t.onload=ok;t.onerror=()=>{t.remove();no(new Error('net'))};document.head.append(t)});
   worker=await Tesseract.createWorker('eng',1,{workerPath:READER+'worker.min.js',corePath:READER.slice(0,-1),langPath:READER.slice(0,-1),workerBlobURL:false,cacheMethod:'none'});
   await worker.setParameters({tessedit_pageseg_mode:'11'});return worker;
@@ -395,20 +404,45 @@ $('version').textContent='Versión '+VERSION+' · '+RELEASED;
 start();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 // Guarda el lector en el celular para usar la cámara sin conexión (unos 7 MB, una sola vez).
-let keeping=false;
-async function keepReader(){
- if(keeping||!('caches' in window)||!('serviceWorker' in navigator))return;
- keeping=true;
+let tries=0,retry=0;
+function showDl(pct,text,again){
+ const on=pct!==null;
+ for(const i of['dlm','dls']){$(i).hidden=!on;$(i).style.setProperty('--p',(pct||0)+'%')}
+ $('dlm').firstChild.textContent='Preparando la cámara sin conexión: '+pct+'%';$('off').textContent=text;$('redl').hidden=!again;
+}
+async function download(url,onBytes){
+ const ac=new AbortController();let t;const alive=()=>{clearTimeout(t);t=setTimeout(()=>ac.abort(),20000)};alive();
+ try{
+  const res=await fetch(url+'?dl=1',{signal:ac.signal,cache:'no-store'});if(!res.ok)throw new Error('HTTP '+res.status);
+  const type=res.headers.get('content-type')||'application/octet-stream',parts=[],rd=res.body.getReader();
+  for(;;){const {done,value}=await rd.read();if(done)break;alive();parts.push(value);onBytes(value.length)}
+  return new Response(new Blob(parts,{type}),{headers:{'content-type':type}});
+ }finally{clearTimeout(t)}
+}
+function keepReader(){return keeping??=saveReader().finally(()=>{keeping=null})}
+async function saveReader(){
+ if(!('caches' in window)||!('serviceWorker' in navigator)){showDl(null,'Este navegador no permite usar la cámara sin conexión.');return}
+ clearTimeout(retry);
  try{
   const simd=WebAssembly.validate(new Uint8Array([0,97,115,109,1,0,0,0,1,5,1,96,0,1,123,3,2,1,0,10,10,1,8,0,65,0,253,15,253,98,11]));
-  const c=await caches.open('clp-ars-reader-v1'),miss=[];
-  for(const f of ['tesseract.min.js','worker.min.js',simd?'tesseract-core-simd-lstm.wasm.js':'tesseract-core-lstm.wasm.js','eng.traineddata.gz'])if(!await c.match(READER+f))miss.push(READER+f);
-  if(miss.length){$('off').textContent='Descargando el lector para usar la cámara sin conexión…';for(const u of miss)await c.add(u);navigator.storage?.persist?.().catch(()=>{})}
-  $('off').textContent='Cámara lista para usar sin conexión.';
- }catch(e){$('off').textContent='El lector aún no está guardado. Abre la app con buena señal para usar la cámara sin conexión.'}
- keeping=false;
+  const files=[['tesseract.min.js',66695],['worker.min.js',123724],simd?['tesseract-core-simd-lstm.wasm.js',3938657]:['tesseract-core-lstm.wasm.js',3938277],['eng.traineddata.gz',2952873]];
+  const c=await caches.open('clp-ars-reader-v1'),total=files.reduce((a,f)=>a+f[1],0);let base=0,last=-1;
+  const show=n=>{const p=Math.min(99,Math.floor(n/total*100));if(p!==last){last=p;showDl(p,'Descargando el lector: '+p+'%. Deja la app abierta.')}};
+  for(const [f,size] of files){
+   if(!await c.match(READER+f)){let got=0;show(base);const res=await download(READER+f,n=>{got+=n;show(base+Math.min(got,size))});if(got!==size)throw new Error('incompleto');await c.put(READER+f,res)}
+   base+=size;
+  }
+  tries=0;showDl(null,'✓ Lista. Puedes leer precios sin internet.');
+  try{await navigator.storage?.persist?.()}catch(e){}
+ }catch(e){
+  const full=e?.name==='QuotaExceededError';
+  showDl(null,full?'No hay espacio en el celular para guardar el lector. La cámara funciona solo con internet.':'La descarga se cortó. La cámara funciona, pero necesita internet. Se reintenta sola y sigue desde donde quedó.',true);
+  if(!full&&tries<5)retry=setTimeout(keepReader,[3,10,30,60,120][tries++]*1000);
+ }
 }
-setTimeout(keepReader,1500);addEventListener('online',keepReader);
+$('redl').onclick=()=>{tries=0;keepReader()};
+setTimeout(keepReader,1000);addEventListener('online',()=>keepReader());
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!$('redl').hidden){tries=0;keepReader()}});
 if(!(matchMedia('(display-mode: standalone)').matches||navigator.standalone)){
  let ev=null;
  if(/iPhone|iPad|iPod/.test(navigator.userAgent)){$('how').textContent='En Safari, toca Compartir y luego "Agregar a inicio".';$('install').hidden=false}
