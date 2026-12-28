@@ -128,7 +128,7 @@ body::before{content:'';position:fixed;inset:0 0 auto;height:env(safe-area-inset
 </div></dialog>
 <script>
 {
-const VERSION='1.1.0',RELEASED='27/12/2026'; // subir en cada publicación
+const VERSION='1.1.1',RELEASED='28/12/2026'; // subir en cada publicación
 const $=i=>document.getElementById(i),KEY='clp-ars',ids=['clp','ars','buy','sell','usd','pct','own'],MODES=['avg','sell','own'];
 const base={buy:'1.605',sell:'1.655',usd:'1.004,67',pct:'30',own:'1.630',mode:'avg'};
 const parse=s=>{s=s.replace(/[^\d.,]/g,'');
@@ -234,7 +234,7 @@ function zones(ws,k){
  return z.filter((a,i)=>!z.slice(0,i).some(b=>Math.min(a.x1,b.x1)-Math.max(a.x0,b.x0)>0&&Math.min(a.y1,b.y1)-Math.max(a.y0,b.y0)>.5*Math.min(a.y1-a.y0,b.y1-b.y0))).slice(0,6);
 }
 async function reread(w,src,z,W,H){
- const x=Math.max(0,z.x0),y=Math.max(0,z.y0),sw=Math.min(W,z.x1)-x,sh=Math.min(H,z.y1)-y,votes=new Map(),cash=new Set(),vote=(c,v)=>votes.set(c,(votes.get(c)||0)+v);
+ const x=Math.max(0,z.x0),y=Math.max(0,z.y0),sw=Math.min(W,z.x1)-x,sh=Math.min(H,z.y1)-y,votes=new Map(),cash=new Set(),signs=new Set(),vote=(c,v)=>votes.set(c,(votes.get(c)||0)+v);
  for(const m of z.t.matchAll(PRICE))if(/[.,]/.test(m[2]))vote(toClp(m[2]),.6);
  const best=()=>{
   const v=new Map(votes);
@@ -249,42 +249,56 @@ async function reread(w,src,z,W,H){
   for(const m of line.matchAll(PRICE)){
    const clp=toClp(m[2]),sign=m[1]==='$';
    if(!(m[1]||/[.,]/.test(m[2]))||clp<50)continue;
-   if(sign)cash.add(clp);vote(clp,sign?1.2:.7);
+   if(sign)cash.add(clp);if(m[1])signs.add(clp);vote(clp,sign?1.2:.7);
   }
   const t=best();if(t[0]?.[1]>=2.4&&cash.has(t[0][0])&&t[0][1]-(t[1]?.[1]||0)>=1)break;
  }
  const t=best()[0];
- return t&&t[1]>=1.3?{producto:'',clp:t[0],h:z.h,cx:(z.x0+z.x1)/2,cy:(z.y0+z.y1)/2}:null;
+ // Sin ver el signo, un 5 u 8 inicial puede ser el propio "$" mal leído: no se da por seguro.
+ const maybe=!!t&&/^[58]\d{3}/.test(t[0])&&!signs.has(t[0]);
+ return t&&t[1]>=1.3&&!(maybe&&t[0]>=1e5)?{producto:'',clp:t[0],h:z.h,maybe,cx:(z.x0+z.x1)/2,cy:(z.y0+z.y1)/2}:null;
 }
 // Nombre del producto: la línea con más texto útil cerca del precio.
-const NOISE=/sku|www|\.c[lo]|https?|made in|hecho en|fabricad|import|fsc|paper|forest|council|steward|respons|raccolta|recicl|reciclar|precio|price|normal|oferta|antes|ahora|kilo|unidad|c\/u|fit\b|coupe|talla|size|donate|destinamos|reforest|nativ|patagonia|composici|algod|cotton|poly|lavar|wash|iva\b/i;
+const NOISE=/ade in|colta|al azul|guatema|sku|www|\.c[lo]|https?|made in|hecho en|fabricad|import|fsc|paper|forest|council|steward|respons|raccolta|recicl|reciclar|precio|price|normal|oferta|antes|ahora|kilo|unidad|c\/u|fit\b|coupe|talla|size|donate|destinamos|reforest|nativ|patagonia|composici|\d\s*%|lavar|wash|iva\b/i;
 const SIZE=/^(x{0,3}[sml]|x{0,2}[ -]?(small|large)|medium|one size|talla \w+)$/i;
 const ACCENT={pantalon:'Pantalón',poleron:'Polerón',sueter:'Suéter',cinturon:'Cinturón',calzon:'Calzón',cafe:'Café',jabon:'Jabón',champu:'Champú',azucar:'Azúcar',atun:'Atún',jamon:'Jamón',limon:'Limón'};
 async function readName(src,p){
  const w=await getWorker(),W=src.width,H=src.height,h=p.h,x=Math.max(0,p.cx-10*h),y=Math.max(0,p.cy-14*h),sw=Math.min(W,p.cx+10*h)-x,sh=Math.min(H,p.cy+14*h)-y;
- const k=Math.min(48/h,2200/Math.max(sw,sh));
+ const k=Math.min(80/h,2600/Math.max(sw,sh));
  await w.setParameters({tessedit_pageseg_mode:'11'});
- const d=(await w.recognize(draw(src,x,y,sw,sh,k,1))).data;let best='',top=0;
- for(const l of d.lines||[]){
-  const good=(l.words||[]).filter(q=>q.confidence>=60).map(q=>q.text).join(' ').replace(/[^\p{L}\d()/&.,%+' -]/gu,' ').replace(/\s+/g,' ').replace(/^[\s.,'()/-]+|[\s.,'(/-]+$/g,'');
+ const flat=draw(src,x,y,sw,sh,k,1);let best='',top=0,all='';
+ // Derecha primero; si no aparece una prenda conocida, prueba con la etiqueta inclinada.
+ for(const deg of [0,-6,6]){
+  let c=flat;if(deg){c=document.createElement('canvas');c.width=flat.width;c.height=flat.height;const g=c.getContext('2d');g.fillStyle='#888';g.fillRect(0,0,c.width,c.height);g.translate(c.width/2,c.height/2);g.rotate(deg*Math.PI/180);g.drawImage(flat,-c.width/2,-c.height/2)}
+  const d=(await w.recognize(c)).data;all+=' '+d.text;let known=false;
+  for(const l of d.lines||[]){
+  const good=mend((l.words||[]).filter(q=>q.confidence>=40).map(q=>q.text).join(' ').replace(/[^\p{L}\d()/&.,%+' -]/gu,' ').replace(/\s+/g,' ').replace(/^[\s.,'()/-]+|[\s.,'(/-]+$/g,''));
   const letters=(good.match(/\p{L}/gu)||[]).length,digits=(good.match(/\d/g)||[]).length,ws=good.split(' ').filter(q=>/\p{L}{3}/u.test(q)).length;
   if(l.confidence<60||letters<7||digits>letters/2||!ws||good.split(' ').length<2||NOISE.test(good)||/^(it|es|pt|fr|en|de|pap)\s/i.test(good)||SIZE.test(good)||good.toLowerCase().split(' ').every(q=>DROP.has(q)))continue;
-  const dist=Math.abs((l.bbox.y0+l.bbox.y1)/2/k+y-p.cy)/h,score=l.confidence/100*Math.min(letters,36)/(1+dist/12);
-  if(score>top){top=score;best=good}
+  const dist=Math.abs((l.bbox.y0+l.bbox.y1)/2/k+y-p.cy)/h,garment=isGarment(good),score=l.confidence/100*Math.min(letters,36)/(1+dist/12)*(garment?3:1);
+   known||=garment;if(score>top){top=score;best=good}
+  }
+  if(known)break;
  }
  if(!best)return'';
  best=best.replace(/\p{L}+/gu,q=>{const f=ACCENT[q.toLowerCase()];return f?(q===q.toUpperCase()?f.toUpperCase():f):q});
- if(/\bNF[0O]A|north\s*face/i.test(d.text)&&!/north/i.test(best))best='The North Face '+best;
+ if(/\bNF[0O]A|north\s*face/i.test(all)&&!/north/i.test(best))best='The North Face '+best;
  return best.slice(0,60);
 }
 // Búsqueda en Mercado Libre Argentina, con las palabras que se usan allá.
-const AR={audifonos:'auriculares',audifono:'auriculares',polera:'remera',poleras:'remera',tee:'remera',tshirt:'remera',poleron:'buzo',polerones:'buzo',hoodie:'buzo',parka:'campera',chaqueta:'campera',casaca:'campera',cortaviento:'campera rompeviento',jacket:'campera',pants:'pantalon',shorts:'short',calcetines:'medias',calcetin:'medias',calcetas:'medias',calza:'calza',bototos:'borcegos',bototo:'borcegos',sosten:'corpiño',calzon:'bombacha',mochila:'mochila',backpack:'mochila',mens:'hombre',womens:'mujer',men:'hombre',women:'mujer',polar:'polar',fleece:'polar'};
+const AR={cortavient:'campera rompeviento',cortavientos:'campera rompeviento',poler:'remera',dep:'deportivo',trek:'trekking',trekk:'trekking',audifonos:'auriculares',audifono:'auriculares',polera:'remera',poleras:'remera',tee:'remera',tshirt:'remera',poleron:'buzo',polerones:'buzo',hoodie:'buzo',parka:'campera',chaqueta:'campera',casaca:'campera',cortaviento:'campera rompeviento',jacket:'campera',pants:'pantalon',shorts:'short',calcetines:'medias',calcetin:'medias',calcetas:'medias',calza:'calza',bototos:'borcegos',bototo:'borcegos',sosten:'corpiño',calzon:'bombacha',mochila:'mochila',backpack:'mochila',mens:'hombre',womens:'mujer',men:'hombre',women:'mujer',polar:'polar',fleece:'polar'};
+const plain=t=>t.normalize('NFD').replace(/(?!\u0303)[\u0300-\u036f]/g,'').normalize('NFC').toLowerCase();
+// Completa prendas a las que el lector les comió la primera o última letra ("ORTAVIENTO").
+const mend=t=>t.replace(/\p{L}{5,}/gu,q=>{
+ const p=plain(q);if(CLOTHES.has(p)||Object.hasOwn(AR,p))return q;
+ const k=[...Object.keys(AR),...CLOTHES].find(k=>k.length>5&&(k.slice(1)===p||k.slice(0,-1)===p));
+ return k?(q===q.toUpperCase()?k.toUpperCase():k):q});
+const isGarment=t=>plain(t).split(/[^a-z0-9ñ]+/).some(q=>CLOTHES.has(q)||(Object.hasOwn(AR,q)&&AR[q].split(' ').some(z=>CLOTHES.has(z))));
 const DROP=new Set('de del la el con para y the reg etc ss ls light dark blue black white red green grey gray beige negro negra blanco blanca azul rojo roja verde gris small medium large eco tnf iron clay'.split(' '));
 const CLOTHES=new Set('remera buzo campera pantalon short medias calza borcegos corpiño bombacha polar jean jeans zapatillas zapatos botas sandalias vestido falda blusa camisa sweater sueter gorro jockey cinturon boxer traje chaleco'.split(' '));
 const KEEP=new Set('hombre mujer niño niña niños niñas unisex rompeviento impermeable termica termico lana algodon cuero lino pluma plumas deportivo deportiva running trekking capucha manga larga corta nike adidas puma reebok columbia patagonia levis lee wrangler converse vans fila asics salomon merrell skechers topper umbro lacoste tommy hilfiger calvin klein zara gap guess diesel timberland quiksilver billabong volcom dc oakley crocs montagne lippi doite'.split(' '));
 function mlUrl(name){
- const plain=t=>t.normalize('NFD').replace(/(?!\u0303)[\u0300-\u036f]/g,'').normalize('NFC').toLowerCase();
- const raw=plain(name),brand=/the north face/.test(raw);let out=[];
+ const raw=plain(name).replace(/\bm\/c\b/g,'manga corta').replace(/\bm\/l\b/g,'manga larga'),brand=/the north face/.test(raw);let out=[];
  const ws=raw.replace(/the north face/,'').replace(/\([^)]*\)/g,' ').replace(/[^a-z0-9ñ]+/g,' ').trim().split(' ');
  for(const q of ws){if(DROP.has(q)||q.length<3&&!/\d/.test(q))continue;for(const t of(AR[q]||q).split(' '))if(!out.includes(t))out.push(t)}
  // Ropa: el modelo de una marca local no existe allá; sirve más buscar la prenda parecida.
@@ -296,16 +310,21 @@ function mlUrl(name){
 let turn=0;
 async function ocr(src,live){
  const w=await getWorker(),W=src.width,H=src.height,out=[];
- const scan=async(x,y,sw,sh,k,gray)=>{for(const z of zones(await words(w,draw(src,x,y,sw,sh,k,gray),'11'),k)){z.x0+=x;z.x1+=x;z.y0+=y;z.y1+=y;const p=await reread(w,src,z,W,H);if(p)out.push(p)}};
- const M=Math.max(W,H);
+ const scan=async(x,y,sw,sh,k,gray)=>{for(const z of zones(await words(w,draw(src,x,y,sw,sh,k,gray),'11'),k)){z.x0+=x;z.x1+=x;z.y0+=y;z.y1+=y;const p=await reread(w,src,z,W,H);if(p)(p.maybe?doubt:out).push(p)}};
+ const doubt=[];
+ const M=Math.max(W,H),t0=performance.now(),late=()=>performance.now()-t0>9000;
  if(live){const [L,gray]=[[1000,0],[1400,1]][turn++%2];await scan(0,0,W,H,Math.min(1.6,L/M),gray)}
  else{
-  for(const [L,gray] of [[1800,1],[2100,0],[1300,1]]){await scan(0,0,W,H,Math.min(1.5,L/M),gray);if(out.length)break}
+  // Primero el centro: evita leer telas y fondos, que confunden y demoran mucho.
+  for(const [L,gray] of [[1800,1],[1800,0],[1300,1]]){await scan(.2*W,.2*H,.6*W,.6*H,Math.min(1.5,L/M),gray);if(out.length||late())break}
+  if(!out.length&&!late())for(const [L,gray] of [[1200,1],[1800,0],[1800,1]]){await scan(0,0,W,H,Math.min(1.5,L/M),gray);if(out.length||late())break}
   // Etiqueta pequeña dentro de la foto: busca por partes, desde el centro.
-  if(!out.length)for(const [x,y] of [[.2,.3],[.2,.5],[.2,.1],[0,.3],[.4,.3],[0,.6],[.4,.6],[0,0],[.4,0]]){await scan(x*W,y*H,.6*W,.4*H,Math.min(2,1400/(.6*M)),1);if(out.length)break}
+  if(!out.length&&!late())for(const [x,y] of [[.2,.3],[.2,.5],[.2,.1],[0,.3],[.4,.3],[0,.6],[.4,.6],[0,0],[.4,0]]){await scan(x*W,y*H,.6*W,.4*H,Math.min(2,1400/(.6*M)),1);if(out.length||late())break}
  }
+ // Precio dudoso: en una foto se ofrecen las dos lecturas; en vivo se espera otra mejor.
+ if(!out.length&&doubt.length&&!live){const d=doubt[0],c=Number(String(d.clp).slice(1));out.push(d);if(c>=100)out.push({...d,clp:c,h:d.h-.01})}
  out.sort((a,b)=>b.h-a.h);
- return out.filter((x,i)=>out.findIndex(y=>y.clp===x.clp)===i).slice(0,8);
+ return out.filter((x,i)=>x.clp>=1000||!out.some(y=>y.clp>=1000)).filter((x,i,out)=>out.findIndex(y=>y.clp===x.clp)===i).slice(0,8);
 }
 async function scan(getBlob){
  if(busy)return;busy=true;const bs=['shoot','golive','pick'];bs.forEach(i=>$(i).disabled=true);
